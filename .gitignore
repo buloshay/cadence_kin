@@ -1,0 +1,87 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# Widget Preview & Gauntlet / Gemini handoff directories
+.widget_preview/
+.gemini-task/
+.gemini-briefs/
+.gauntlet/blind/
+.gauntlet/DerivedData/
+
+# Added build / cache / agent artifact ignores
+DerivedData/
+Pods/
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/ephemeral/
+ios/Flutter/App.framework
+ios/Flutter/Flutter.framework
+ios/Flutter/Flutter.podspec
+ios/Flutter/Generated.xcconfig
+macos/Flutter/ephemeral/
+linux/flutter/ephemeral/
+windows/flutter/ephemeral/
+android/.gradle/
+android/local.properties
+**/xcuserdata/
+*.xcuserstate
+*.xcarchive/
+*.xcresult/
+*.apk
+*.aab
+*.ipa
+*.dSYM/
+.agy/
+.gemini-task/
+.gemini-briefs/
+.qa_screenshots/
+.gauntlet/DerivedData/
+.gauntlet/captures/
+.gauntlet/sim_captures/
+.gauntlet/blind/
+.gauntlet/blind_pairs/
+.gauntlet/blind_packets/
+.gauntlet/bar/
+.gauntlet/bar_reference/
+.gauntlet/benchmarks/
+.gauntlet/screenshots/
+.gauntlet/logs/
+.gauntlet/*.log

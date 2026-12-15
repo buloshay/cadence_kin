@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cadence Kin — Gauntlet Loop Progress</title>
+<style>
+  :root {
+    --bg: #0b0f1a;
+    --card: #141a2c;
+    --border: #26314d;
+    --ink: #f2f4fa;
+    --muted: #9aa7c4;
+    --gold: #f5b942;
+    --teal: #3ee8c8;
+    --ok: #38d399;
+    --warn: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 24px;
+    background: radial-gradient(circle at top right, #1b2440, var(--bg) 55%);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.02em; }
+  .sub { color: var(--muted); margin: 0 0 24px; font-size: 14px; }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .pill-live { background: rgba(62,232,200,0.14); color: var(--teal); border: 1px solid rgba(62,232,200,0.35); }
+  .pill-ok { background: rgba(56,211,153,0.14); color: var(--ok); border: 1px solid rgba(56,211,153,0.35); }
+  .pill-wait { background: rgba(245,185,66,0.12); color: var(--gold); border: 1px solid rgba(245,185,66,0.35); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 24px; }
+  .metric { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+  .metric .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .metric .v { font-size: 24px; font-weight: 700; margin-top: 4px; color: var(--gold); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 20px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 12px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Cadence Kin <span class="pill pill-live">WAVE 0 ACTIVE</span></h1>
+  <p class="sub">Beat-Driven Companion-Raising Action Game &middot; Global iOS &amp; Android (Excl. Mainland China) &middot; Quality Bar: Archero 2 &times; Muse Dash &times; My Singing Monsters &times; Crypt of the NecroDancer</p>
+
+  <div class="grid">
+    <div class="metric"><div class="k">MIDI Tracks</div><div class="v">24 (76&rarr;164 BPM)</div></div>
+    <div class="metric"><div class="k">Material/Cupertino</div><div class="v">0 (Anti-4.3)</div></div>
+    <div class="metric"><div class="k">Gemini App Slots</div><div class="v">3 Ready</div></div>
+    <div class="metric"><div class="k">Blind Critic Passes</div><div class="v">0 / 5</div></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0;font-size:18px;">Wave Execution Ledger</h2>
+    <table>
+      <thead>
+        <tr><th>Wave</th><th>Scope &amp; Parallel Workers</th><th>Hard Gate</th><th>Blind Critic</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Wave 0</strong></td><td>Flutter scaffold, 24 progressive SMFs, real App Store bar download, audit gate, Gemini pool</td><td><span class="pill pill-live">Running</span></td><td>N/A</td></tr>
+        <tr><td><strong>Wave 1</strong></td><td>Core GoF/Events/Vault + Pure-Dart MIDI Compiler + GLSL Shaders &amp; Bespoke Design System</td><td><span class="pill pill-wait">Pending</span></td><td><span class="pill pill-wait">Pending</span></td></tr>
+        <tr><td><strong>Wave 2</strong></td><td>Sensory Engine + Native iOS (AVAudioEngine/CoreHaptics/StoreKit 2) &amp; Android (AudioTrack/Billing 7)</td><td><span class="pill pill-wait">Pending</span></td><td><span class="pill pill-wait">Pending</span></td></tr>
+        <tr><td><strong>Wave 3</strong></td><td>360&deg; Beat-Action Arena Combat &amp; Living Companion-Raising Sanctuary</td><td><span class="pill pill-wait">Pending</span></td><td><span class="pill pill-wait">Pending</span></td></tr>
+        <tr><td><strong>Wave 4</strong></td><td>4-Layer Progressive Onboarding, 4-Act Campaign Atlas, Endless Encore, Store &amp; Root Shell</td><td><span class="pill pill-wait">Pending</span></td><td><span class="pill pill-wait">Pending</span></td></tr>
+        <tr><td><strong>Wave 5</strong></td><td>Bespoke Icons, Global Store Kit (Excl. CN) &amp; Live Dual-Device Blind Visual Gauntlet</td><td><span class="pill pill-wait">Pending</span></td><td><span class="pill pill-wait">Pending</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</body>
+</html>

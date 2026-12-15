@@ -1,0 +1,29 @@
+name: cadence_kin
+description: "Cadence Kin — Beat-Driven Companion-Raising Action Game for Apple App Store & Google Play."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.6.1
+  get_it: ^7.7.0
+  shared_preferences: ^2.5.3
+  collection: ^1.19.1
+  vector_math: ^2.4.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: false
+  assets:
+    - assets/midi/
+  shaders:
+    - shaders/sanctuary_aura.frag
+    - shaders/arena_pulse.frag
