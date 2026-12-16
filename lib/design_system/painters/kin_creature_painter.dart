@@ -739,10 +739,21 @@ class _SpeciesPalette {
     required this.faceInk,
   });
 
+  /// 物种躯体主渐变基准色。
   final Color primary;
+
+  /// 物种受光高光与星芒点缀色。
   final Color highlight;
+
+  /// 物种暗部体积过渡深色。
   final Color deep;
+
+  /// 物种伴生共鸣光环与徽纹辅色。
   final Color accent;
+
+  /// 物种外轮廓锐利描边色。
   final Color outline;
+
+  /// 物种五官表情绘制墨色。
   final Color faceInk;
 }

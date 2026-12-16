@@ -123,8 +123,13 @@ class _KinGlyphPainter extends CustomPainter {
     required this.strokeWidth,
   });
 
+  /// 待绘制的自绘几何矢量图标类型。
   final KinIconGlyph glyph;
+
+  /// 矢量图标线条与实心填充颜色。
   final Color color;
+
+  /// 矢量图标路径基础描边线宽。
   final double strokeWidth;
 
   @override
@@ -185,17 +190,28 @@ class _KinGlyphPainter extends CustomPainter {
           ..close();
         canvas.drawPath(star, stroke);
       case KinIconGlyph.arena:
+        // 双刃交叉剑锋与护手（避免与 close 的纯斜叉混淆）
         canvas.drawLine(
-          Offset(c.dx - r * 0.8, c.dy + r * 0.8),
-          Offset(c.dx + r * 0.8, c.dy - r * 0.8),
+          Offset(c.dx - r * 0.78, c.dy + r * 0.78),
+          Offset(c.dx + r * 0.78, c.dy - r * 0.78),
           stroke,
         );
         canvas.drawLine(
-          Offset(c.dx + r * 0.8, c.dy + r * 0.8),
-          Offset(c.dx - r * 0.8, c.dy - r * 0.8),
+          Offset(c.dx + r * 0.78, c.dy + r * 0.78),
+          Offset(c.dx - r * 0.78, c.dy - r * 0.78),
           stroke,
         );
-        canvas.drawCircle(c, r * 0.26, fill);
+        canvas.drawLine(
+          Offset(c.dx - r * 0.68, c.dy + r * 0.28),
+          Offset(c.dx - r * 0.28, c.dy + r * 0.68),
+          stroke,
+        );
+        canvas.drawLine(
+          Offset(c.dx + r * 0.68, c.dy + r * 0.28),
+          Offset(c.dx + r * 0.28, c.dy + r * 0.68),
+          stroke,
+        );
+        canvas.drawCircle(c, r * 0.16, fill);
       case KinIconGlyph.profile:
         canvas.drawCircle(Offset(c.dx, c.dy - r * 0.36), r * 0.38, stroke);
         final Path body = Path()
@@ -399,6 +415,7 @@ class KinButton extends StatefulWidget {
     this.leadingIcon,
     this.trailingIcon,
     this.expanded = false,
+    this.compact = false,
     this.enabled = true,
     this.semanticLabel,
     this.minHeight = 48.0,
@@ -423,6 +440,9 @@ class KinButton extends StatefulWidget {
 
   /// 是否横向撑满父容器宽度。
   final bool expanded;
+
+  /// 是否使用紧凑横向内边距（适用于窄栏并排按钮，仍保证 >= 48x48dp 热区）。
+  final bool compact;
 
   /// 是否允许交互。
   final bool enabled;
@@ -518,7 +538,7 @@ class _KinButtonState extends State<KinButton> {
                 ),
                 child: Padding(
                   padding: EdgeInsets.symmetric(
-                    horizontal: theme.spacing.md,
+                    horizontal: widget.compact ? theme.spacing.xs : theme.spacing.md,
                     vertical: theme.spacing.sm,
                   ),
                   child: Center(widthFactor: widget.expanded ? null : 1.0, child: content),

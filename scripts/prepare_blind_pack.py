@@ -9,7 +9,8 @@ from __future__ import annotations
 import json
 import os
 import random
-import shutil
+
+from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CAP_DIR = os.path.join(ROOT, ".gauntlet", "captures")
@@ -28,6 +29,14 @@ PAIRS = [
     ("unit_encore_codex", "encore_and_codex.png", "muse_dash/iphone_2.jpg"),
     ("unit_vault_settings", "vault_store_settings.png", "necrodancer/iphone_2.png"),
 ]
+
+
+def _save_as_png(src_path: str, dst_path: str) -> None:
+    """Load an image (PNG/JPG/WebP) and write a real RGB/RGBA PNG without EXIF bloat."""
+    with Image.open(src_path) as img:
+        mode = "RGBA" if "A" in img.getbands() else "RGB"
+        converted = img.convert(mode)
+        converted.save(dst_path, format="PNG", optimize=True)
 
 
 def main() -> None:
@@ -50,14 +59,14 @@ def main() -> None:
         b_dst = os.path.join(unit_dir, "option_b.png")
 
         if ours_is_a:
-            shutil.copy2(ours_src, a_dst)
-            shutil.copy2(bar_src, b_dst)
+            _save_as_png(ours_src, a_dst)
+            _save_as_png(bar_src, b_dst)
             key[unit] = {"ours": "A", "bar": "B", "ours_file": ours_rel, "bar_file": bar_rel}
         else:
-            shutil.copy2(bar_src, a_dst)
-            shutil.copy2(ours_src, b_dst)
+            _save_as_png(bar_src, a_dst)
+            _save_as_png(ours_src, b_dst)
             key[unit] = {"ours": "B", "bar": "A", "ours_file": ours_rel, "bar_file": bar_rel}
-        print(f"[blind] {unit}: prepared option_a.png / option_b.png (bar ext={bar_ext})")
+        print(f"[blind] {unit}: transcoded option_a.png / option_b.png (bar ext={bar_ext})")
 
     key_path = os.path.join(BLIND_DIR, "_key.json")
     with open(key_path, "w", encoding="utf-8") as f:

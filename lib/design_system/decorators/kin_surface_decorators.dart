@@ -19,10 +19,15 @@ abstract interface class IKinSurfaceDecorator {
 
 /// 表面装饰器组合链工具。
 ///
-/// 【职责说明】按顺序将一组 `IKinSurfaceDecorator` 依次叠加到目标子组件外层。
+/// 【职责说明】按顺序将一组 `IKinSurfaceDecorator` 依次叠加到目标子组件外层，并提供内层背景光场装饰器识别辅助方法。
 /// 【设计模式】装饰器模式（Decorator）组合辅助器。
 /// 【设计原则】单一职责原则（SRP）、开闭原则（OCP）。
 abstract final class KinSurfaceDecoratorChain {
+  /// 判断指定装饰器是否属于需渲染在卡片底色之上、内容之下的内层能量光场装饰器。
+  static bool isInnerBackdrop(IKinSurfaceDecorator decorator) {
+    return decorator is GrainAuraDecorator;
+  }
+
   /// 将装饰器列表依次应用到子组件。
   static Widget apply({
     required BuildContext context,
@@ -97,10 +102,19 @@ class _GrainAuraPainter extends CustomPainter {
     required this.grainDensity,
   });
 
+  /// 当前生效的双极主题数据包。
   final KinThemeData theme;
+
+  /// 可选的 Impeller 能量场片元着色器实例。
   final ui.FragmentShader? shader;
+
+  /// 连续动画运行时间（秒）。
   final double time;
+
+  /// 当前音乐节拍归一化相位（0.0 ~ 1.0）。
   final double beatPhase;
+
+  /// 程序化降级胶片颗粒采样点数量。
   final int grainDensity;
 
   @override
@@ -229,9 +243,41 @@ class BeatGlowDecorator implements IKinSurfaceDecorator {
   }
 }
 
+/// 八边形硬斜角路径裁剪器。
+///
+/// 【职责说明】按指定切角深度将任意子组件精确裁剪为八边形斜切轮廓，彻底杜绝底层圆角背景漏出斜切边线之外。
+/// 【设计模式】策略模式（CustomClipper 路径裁剪策略）。
+/// 【设计原则】单一职责原则（SRP）、开闭原则（OCP）。
+class KinChamferedClipper extends CustomClipper<Path> {
+  /// 创建八边形硬斜角路径裁剪器。
+  const KinChamferedClipper({
+    required this.bevelCut,
+  });
+
+  /// 八边形四角斜切深度（逻辑像素）。
+  final double bevelCut;
+
+  @override
+  Path getClip(Size size) {
+    if (size.isEmpty) {
+      return Path();
+    }
+    final double cut = math.min(
+      math.max(0.0, bevelCut),
+      math.min(size.width, size.height) * 0.25,
+    );
+    return _buildChamferedPath(Offset.zero & size, cut);
+  }
+
+  @override
+  bool shouldReclip(KinChamferedClipper oldClipper) {
+    return oldClipper.bevelCut != bevelCut;
+  }
+}
+
 /// 硬斜角金属边线装饰器。
 ///
-/// 【职责说明】使用自绘路径绘制非标八边形斜切金属边框与双层高光/暗影棱线，彻底区别于默认圆角卡片。
+/// 【职责说明】先用 `KinChamferedClipper` 将子组件精确裁成八边形斜切轮廓，再绘制金属边框与双层高光/暗影棱线。
 /// 【设计模式】装饰器模式（Decorator）。
 /// 【设计原则】单一职责原则（SRP）、开闭原则（OCP）。
 class HardBevelDecorator implements IKinSurfaceDecorator {
@@ -258,15 +304,19 @@ class HardBevelDecorator implements IKinSurfaceDecorator {
   @override
   Widget decorate(BuildContext context, Widget child) {
     final KinThemeData theme = KinThemeScope.of(context);
+    final double resolvedCut = bevelCut ?? theme.surface.bevelCut;
     return CustomPaint(
       foregroundPainter: _HardBevelPainter(
         theme: theme,
-        bevelCut: bevelCut ?? theme.surface.bevelCut,
+        bevelCut: resolvedCut,
         strokeWidth: strokeWidth ?? theme.surface.strokeWidth,
         borderColor: borderColor ?? theme.colors.borderStrong,
         accentCorners: accentCorners,
       ),
-      child: child,
+      child: ClipPath(
+        clipper: KinChamferedClipper(bevelCut: resolvedCut),
+        child: child,
+      ),
     );
   }
 }
@@ -280,10 +330,19 @@ class _HardBevelPainter extends CustomPainter {
     required this.accentCorners,
   });
 
+  /// 当前生效的双极主题数据包。
   final KinThemeData theme;
+
+  /// 八边形斜切角深度（逻辑像素）。
   final double bevelCut;
+
+  /// 金属主边框描边线宽。
   final double strokeWidth;
+
+  /// 金属主边框绘制颜色。
   final Color borderColor;
+
+  /// 是否绘制左上与右下锻金强调角标。
   final bool accentCorners;
 
   @override
@@ -292,10 +351,11 @@ class _HardBevelPainter extends CustomPainter {
       return;
     }
     final double cut = math.min(
-      bevelCut,
+      math.max(0.0, bevelCut),
       math.min(size.width, size.height) * 0.25,
     );
     final double inset = strokeWidth * 0.5;
+    final double insetCut = math.max(0.0, cut - inset * (2.0 - math.sqrt2));
     final Path outline = _buildChamferedPath(
       Rect.fromLTWH(
         inset,
@@ -303,7 +363,7 @@ class _HardBevelPainter extends CustomPainter {
         size.width - strokeWidth,
         size.height - strokeWidth,
       ),
-      cut,
+      insetCut,
     );
 
     final Paint borderPaint = Paint()
@@ -319,8 +379,8 @@ class _HardBevelPainter extends CustomPainter {
       ..color = theme.colors.bevelHighlight;
     final Path topLeftEdge = Path()
       ..moveTo(inset, size.height * 0.42)
-      ..lineTo(inset, inset + cut)
-      ..lineTo(inset + cut, inset)
+      ..lineTo(inset, inset + insetCut)
+      ..lineTo(inset + insetCut, inset)
       ..lineTo(size.width * 0.58, inset);
     canvas.drawPath(topLeftEdge, highlightPaint);
 
@@ -331,8 +391,8 @@ class _HardBevelPainter extends CustomPainter {
       ..color = theme.colors.bevelShadow;
     final Path bottomRightEdge = Path()
       ..moveTo(size.width - inset, size.height * 0.58)
-      ..lineTo(size.width - inset, size.height - inset - cut)
-      ..lineTo(size.width - inset - cut, size.height - inset)
+      ..lineTo(size.width - inset, size.height - inset - insetCut)
+      ..lineTo(size.width - inset - insetCut, size.height - inset)
       ..lineTo(size.width * 0.42, size.height - inset);
     canvas.drawPath(bottomRightEdge, shadowPaint);
 
@@ -343,13 +403,19 @@ class _HardBevelPainter extends CustomPainter {
         ..strokeCap = StrokeCap.square
         ..color = theme.colors.primary;
       canvas.drawLine(
-        Offset(inset + cut * 0.25, inset + cut * 1.05),
-        Offset(inset + cut * 1.05, inset + cut * 0.25),
+        Offset(inset + insetCut * 0.25, inset + insetCut * 1.05),
+        Offset(inset + insetCut * 1.05, inset + insetCut * 0.25),
         cornerPaint,
       );
       canvas.drawLine(
-        Offset(size.width - inset - cut * 1.05, size.height - inset - cut * 0.25),
-        Offset(size.width - inset - cut * 0.25, size.height - inset - cut * 1.05),
+        Offset(
+          size.width - inset - insetCut * 1.05,
+          size.height - inset - insetCut * 0.25,
+        ),
+        Offset(
+          size.width - inset - insetCut * 0.25,
+          size.height - inset - insetCut * 1.05,
+        ),
         cornerPaint,
       );
     }
@@ -417,9 +483,16 @@ class _TelegraphPulsePainter extends CustomPainter {
     required this.bevelCut,
   });
 
+  /// 当前生效的双极主题数据包。
   final KinThemeData theme;
+
+  /// 危险警报脉冲周期相位（0.0 ~ 1.0）。
   final double pulsePhase;
+
+  /// 警报脉冲描边与外发光强度倍率。
   final double intensity;
+
+  /// 斜切角深度（逻辑像素）。
   final double bevelCut;
 
   @override

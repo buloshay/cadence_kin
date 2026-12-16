@@ -1,122 +1,107 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:io';
 
-void main() {
-  runApp(const MyApp());
-}
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+import 'app.dart';
+import 'core/core.dart';
+import 'sensory_engine/sensory_engine.dart';
 
-  // This widget is the root of your application.
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+/// 应用冷启动持久化与依赖注入引导加载器。
+///
+/// 【职责说明】初始化 Flutter Widgets 绑定、打开本地 `SharedPrefsLocalVault`、注册 `ServiceLocator` 核心单例，并以零 Material 的 `ProviderScope` 启动 `CadenceKinApp`。
+/// 【设计模式】组合根启动器（Composition Root Bootstrapper）。
+/// 【设计原则】单一职责原则（SRP）与依赖倒置原则（DIP），将平台插件与存储实现集中在入口边缘注入。
+class CadenceBootstrapRunner {
+  /// 私有构造器，禁止外部实例化静态启动器。
+  const CadenceBootstrapRunner._();
+
+  /// 解析调试模式下通过编译参数、环境变量或原生启动通道传入的确定性预览路由（发布模式下恒返回空值）。
+  static Future<CadenceCaptureRoute?> resolveDebugCaptureRoute() async {
+    if (!kDebugMode) {
+      return null;
+    }
+    const String defineRoute = String.fromEnvironment('CADENCE_CAPTURE_ROUTE');
+    final CadenceCaptureRoute? fromDefine =
+        CadenceCaptureRoute.tryParse(defineRoute);
+    if (fromDefine != null) {
+      return fromDefine;
+    }
+    try {
+      final CadenceCaptureRoute? fromEnv = CadenceCaptureRoute.tryParse(
+        Platform.environment['CADENCE_CAPTURE_ROUTE'],
+      );
+      if (fromEnv != null) {
+        return fromEnv;
+      }
+    } catch (_) {
+      // 部分受限宿主机环境读取环境变量时可能抛出异常，安全降级至原生通道查询。
+    }
+    try {
+      final String? fromNative = await const MethodChannel(
+        'com.cadencekin.app/sensory',
+      ).invokeMethod<String>('getLaunchCaptureRoute').timeout(
+            const Duration(milliseconds: 300),
+          );
+      return CadenceCaptureRoute.tryParse(fromNative);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// 解析当前宿主环境下应注入的内购账单桥接实例（仅在调试预览商店路由时使用模拟目录，其余全部绑定原生通道）。
+  static INativeBillingBridge resolveBillingBridge({
+    CadenceCaptureRoute? captureRoute,
+  }) {
+    if (kDebugMode) {
+      CadenceCaptureRoute? effectiveRoute = captureRoute;
+      if (effectiveRoute == null) {
+        try {
+          effectiveRoute = CadenceCaptureRoute.tryParse(
+            Platform.environment['CADENCE_CAPTURE_ROUTE'],
+          );
+        } catch (_) {
+          effectiveRoute = null;
+        }
+      }
+      if (effectiveRoute == CadenceCaptureRoute.vaultStoreSettings) {
+        return SimulatedBillingBridge();
+      }
+    }
+    return MethodChannelBillingBridge();
+  }
+
+  /// 执行完整异步启动引导并挂载根组件树。
+  static Future<void> run() async {
+    WidgetsFlutterBinding.ensureInitialized();
+    final ILocalVault vault = await SharedPrefsLocalVault.open();
+    await ServiceLocator.instance.registerCoreServices(
+      vault: vault,
+      resetExisting: true,
     );
-  }
-}
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
+    final CadenceCaptureRoute? captureRoute = await resolveDebugCaptureRoute();
+    final INativeSensoryBridge sensoryBridge = MethodChannelSensoryBridge();
+    final INativeBillingBridge billingBridge = resolveBillingBridge(
+      captureRoute: captureRoute,
+    );
 
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
+    runApp(
+      ProviderScope(
+        overrides: buildCadenceAppOverrides(
+          vault: vault,
+          sensoryBridge: sensoryBridge,
+          billingBridge: billingBridge,
+        ),
+        child: CadenceKinApp(
+          captureRouteOverride: captureRoute?.routeKey,
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ),
     );
   }
 }
+
+/// 应用启动主入口函数，委托 `CadenceBootstrapRunner` 完成零 Material 组合根装配。
+Future<void> main() => CadenceBootstrapRunner.run();

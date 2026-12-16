@@ -435,5 +435,198 @@ void main() {
       expect(dismissedModal, isTrue);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'KinCard layers GrainAuraDecorator inside background DecoratedBox and above Text content',
+      (WidgetTester tester) async {
+        final KinThemeData theme =
+            const TwilightConservatoryFactory().buildTheme();
+
+        await tester.pumpWidget(
+          _wrapWithTheme(
+            theme,
+            const SizedBox(
+              width: 280.0,
+              child: KinCard(
+                decorators: <IKinSurfaceDecorator>[
+                  GrainAuraDecorator(beatPhase: 0.25, time: 1.2),
+                ],
+                child: Text('Sanctuary Aura Active'),
+              ),
+            ),
+          ),
+        );
+
+        final Finder cardFinder = find.byType(KinCard);
+        final Finder bgBoxFinder = find.descendant(
+          of: cardFinder,
+          matching: find.byWidgetPredicate((Widget widget) {
+            if (widget is! DecoratedBox) {
+              return false;
+            }
+            final Decoration decoration = widget.decoration;
+            return decoration is BoxDecoration &&
+                decoration.color == theme.colors.surface;
+          }),
+        );
+        expect(bgBoxFinder, findsOneWidget);
+
+        final Finder auraPaintFinder = find.descendant(
+          of: bgBoxFinder,
+          matching: find.byWidgetPredicate(
+            (Widget widget) => widget is CustomPaint && widget.painter != null,
+          ),
+        );
+        expect(auraPaintFinder, findsOneWidget);
+
+        final Finder textInsideAuraFinder = find.descendant(
+          of: auraPaintFinder,
+          matching: find.text('Sanctuary Aura Active'),
+        );
+        expect(textInsideAuraFinder, findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'HardBevelDecorator clips child with KinChamferedClipper octagonal path',
+      (WidgetTester tester) async {
+        final KinThemeData theme =
+            const TwilightConservatoryFactory().buildTheme();
+
+        await tester.pumpWidget(
+          _wrapWithTheme(
+            theme,
+            const SizedBox(
+              width: 240.0,
+              height: 120.0,
+              child: KinCard(
+                decorators: <IKinSurfaceDecorator>[
+                  HardBevelDecorator(bevelCut: 12.0),
+                ],
+                child: Text('Chamfered Plate'),
+              ),
+            ),
+          ),
+        );
+
+        final Finder clipFinder = find.descendant(
+          of: find.byType(KinCard),
+          matching: find.byWidgetPredicate(
+            (Widget widget) =>
+                widget is ClipPath && widget.clipper is KinChamferedClipper,
+          ),
+        );
+        expect(clipFinder, findsOneWidget);
+
+        final ClipPath clipWidget = tester.widget<ClipPath>(clipFinder);
+        final CustomClipper<Path>? rawClipper = clipWidget.clipper;
+        if (rawClipper is! KinChamferedClipper) {
+          fail('Expected HardBevelDecorator ClipPath to use KinChamferedClipper');
+        }
+        expect(rawClipper.bevelCut, 12.0);
+
+        final Path clipPath = rawClipper.getClip(const Size(240.0, 120.0));
+        expect(clipPath.contains(const Offset(1.0, 1.0)), isFalse);
+        expect(clipPath.contains(const Offset(239.0, 1.0)), isFalse);
+        expect(clipPath.contains(const Offset(1.0, 119.0)), isFalse);
+        expect(clipPath.contains(const Offset(239.0, 119.0)), isFalse);
+        expect(clipPath.contains(const Offset(120.0, 60.0)), isTrue);
+        expect(
+          rawClipper.shouldReclip(const KinChamferedClipper(bevelCut: 12.0)),
+          isFalse,
+        );
+        expect(
+          rawClipper.shouldReclip(const KinChamferedClipper(bevelCut: 8.0)),
+          isTrue,
+        );
+      },
+    );
+
+    testWidgets(
+      'CoachmarkSpotlight passes taps inside targetRect and blocks taps outside targetRect',
+      (WidgetTester tester) async {
+        final KinThemeData theme = const SunlitMeadowFactory().buildTheme();
+        int targetTaps = 0;
+        int outsideButtonTaps = 0;
+        int backgroundScrimTaps = 0;
+        int dismissTaps = 0;
+
+        const Rect spotlightRect = Rect.fromLTWH(24.0, 40.0, 128.0, 48.0);
+
+        await tester.pumpWidget(
+          _wrapWithTheme(
+            theme,
+            SizedBox(
+              width: 360.0,
+              height: 520.0,
+              child: Stack(
+                children: <Widget>[
+                  Positioned.fill(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => backgroundScrimTaps++,
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                  Positioned(
+                    left: spotlightRect.left,
+                    top: spotlightRect.top,
+                    width: spotlightRect.width,
+                    height: spotlightRect.height,
+                    child: KinButton(
+                      label: 'Pulse Strike',
+                      onPressed: () => targetTaps++,
+                    ),
+                  ),
+                  Positioned(
+                    left: 200.0,
+                    top: 40.0,
+                    width: 136.0,
+                    height: 48.0,
+                    child: KinButton(
+                      label: 'Locked Relic',
+                      onPressed: () => outsideButtonTaps++,
+                    ),
+                  ),
+                  CoachmarkSpotlight(
+                    targetRect: spotlightRect,
+                    title: 'Strike on the Downbeat',
+                    description: 'Tap inside the highlighted zone to resonate.',
+                    onDismiss: () => dismissTaps++,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        final Offset stackOrigin = tester.getTopLeft(
+          find.byType(CoachmarkSpotlight),
+        );
+
+        // 点击 targetRect 中心：允许穿透触发目标按钮回调
+        await tester.tapAt(stackOrigin + spotlightRect.center);
+        await tester.pump();
+        expect(targetTaps, 1);
+        expect(outsideButtonTaps, 0);
+        expect(backgroundScrimTaps, 0);
+
+        // 点击 targetRect 外侧四个方向的遮罩区与下层控件：全部拦截不穿透
+        await tester.tapAt(stackOrigin + const Offset(268.0, 64.0));
+        await tester.tapAt(stackOrigin + const Offset(88.0, 16.0));
+        await tester.tapAt(stackOrigin + const Offset(10.0, 64.0));
+        await tester.tapAt(stackOrigin + const Offset(180.0, 460.0));
+        await tester.pump();
+        expect(targetTaps, 1);
+        expect(outsideButtonTaps, 0);
+        expect(backgroundScrimTaps, 0);
+
+        // 点击顶层气泡确认按钮：正常触发关闭回调
+        await tester.tap(find.text('Got It'));
+        await tester.pumpAndSettle();
+        expect(dismissTaps, 1);
+      },
+    );
   });
 }

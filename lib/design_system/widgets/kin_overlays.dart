@@ -79,16 +79,18 @@ class KinModalSheet extends StatelessWidget {
         Align(
           alignment: alignment,
           child: Padding(
-            padding: EdgeInsets.all(theme.spacing.md),
+            padding: EdgeInsets.all(theme.spacing.md) +
+                MediaQuery.viewInsetsOf(context),
             child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: maxWidth),
               child: HardBevelDecorator(
                 bevelCut: theme.surface.bevelCut,
                 borderColor: theme.colors.borderStrong,
-                child: DecoratedBox(
+              ).decorate(
+                context,
+                DecoratedBox(
                   decoration: BoxDecoration(
                     color: theme.colors.surfaceElevated,
-                    borderRadius: BorderRadius.circular(theme.surface.cardRadius),
                   ),
                   child: Padding(
                     padding: EdgeInsets.all(theme.spacing.md),
@@ -124,7 +126,11 @@ class KinModalSheet extends StatelessWidget {
                           ],
                         ),
                         SizedBox(height: theme.spacing.sm),
-                        child,
+                        Flexible(
+                          child: SingleChildScrollView(
+                            child: child,
+                          ),
+                        ),
                         if (footer != null) ...<Widget>[
                           SizedBox(height: theme.spacing.md),
                           footer!,
@@ -289,23 +295,41 @@ class CoachmarkSpotlight extends StatelessWidget {
   /// 是否允许点击事件穿透镂空高亮区域直达下层控件。
   final bool allowTargetPassThrough;
 
+  static void _absorbScrimTap() {}
+
+  Widget _buildScrimBlocker() {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _absorbScrimTap,
+      child: const SizedBox.expand(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final KinThemeData theme = KinThemeScope.of(context);
 
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        final double maxH = constraints.maxHeight.isFinite ? constraints.maxHeight : 640.0;
+        final double maxW =
+            constraints.maxWidth.isFinite ? constraints.maxWidth : 390.0;
+        final double maxH =
+            constraints.maxHeight.isFinite ? constraints.maxHeight : 640.0;
         final bool placeBelow = targetRect.center.dy < maxH * 0.55;
         final double cardTop = placeBelow
             ? math.min(targetRect.bottom + 16.0, math.max(16.0, maxH - 180.0))
             : math.max(16.0, targetRect.top - 168.0);
 
+        final double holeLeft = targetRect.left.clamp(0.0, maxW);
+        final double holeTop = targetRect.top.clamp(0.0, maxH);
+        final double holeRight = targetRect.right.clamp(holeLeft, maxW);
+        final double holeBottom = targetRect.bottom.clamp(holeTop, maxH);
+        final double holeHeight = holeBottom - holeTop;
+
         return Stack(
           children: <Widget>[
             Positioned.fill(
               child: IgnorePointer(
-                ignoring: allowTargetPassThrough,
                 child: CustomPaint(
                   painter: _SpotlightScrimPainter(
                     targetRect: targetRect,
@@ -316,6 +340,42 @@ class CoachmarkSpotlight extends StatelessWidget {
                 ),
               ),
             ),
+            if (!allowTargetPassThrough)
+              Positioned.fill(child: _buildScrimBlocker())
+            else ...<Widget>[
+              if (holeTop > 0.0)
+                Positioned(
+                  left: 0.0,
+                  right: 0.0,
+                  top: 0.0,
+                  height: holeTop,
+                  child: _buildScrimBlocker(),
+                ),
+              if (holeBottom < maxH)
+                Positioned(
+                  left: 0.0,
+                  right: 0.0,
+                  top: holeBottom,
+                  bottom: 0.0,
+                  child: _buildScrimBlocker(),
+                ),
+              if (holeLeft > 0.0 && holeHeight > 0.0)
+                Positioned(
+                  left: 0.0,
+                  top: holeTop,
+                  width: holeLeft,
+                  height: holeHeight,
+                  child: _buildScrimBlocker(),
+                ),
+              if (holeRight < maxW && holeHeight > 0.0)
+                Positioned(
+                  left: holeRight,
+                  right: 0.0,
+                  top: holeTop,
+                  height: holeHeight,
+                  child: _buildScrimBlocker(),
+                ),
+            ],
             Positioned(
               left: theme.spacing.md,
               right: theme.spacing.md,
@@ -323,10 +383,11 @@ class CoachmarkSpotlight extends StatelessWidget {
               child: HardBevelDecorator(
                 bevelCut: theme.surface.bevelCut,
                 borderColor: theme.colors.primary,
-                child: DecoratedBox(
+              ).decorate(
+                context,
+                DecoratedBox(
                   decoration: BoxDecoration(
                     color: theme.colors.surfaceElevated,
-                    borderRadius: BorderRadius.circular(theme.surface.cardRadius),
                   ),
                   child: Padding(
                     padding: EdgeInsets.all(theme.spacing.md),
@@ -367,9 +428,16 @@ class _SpotlightScrimPainter extends CustomPainter {
     required this.pulsePhase,
   });
 
+  /// 镂空高亮的目标控件局部矩形。
   final Rect targetRect;
+
+  /// 聚光灯外围半透明遮罩底色。
   final Color scrimColor;
+
+  /// 高亮目标四周脉冲描边环颜色。
   final Color ringColor;
+
+  /// 脉冲动画当前周期相位（0.0 ~ 1.0）。
   final double pulsePhase;
 
   @override

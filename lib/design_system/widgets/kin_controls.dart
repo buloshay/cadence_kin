@@ -78,9 +78,16 @@ class _KinSegmentItem extends StatelessWidget {
     required this.onTap,
   });
 
+  /// 当前分段项显示的英文标题。
   final String label;
+
+  /// 当前分段项是否处于激活选中态。
   final bool selected;
+
+  /// 分段子项最小触控高度。
   final double minHeight;
+
+  /// 点击该分段项时的切换回调。
   final VoidCallback onTap;
 
   @override
@@ -277,11 +284,22 @@ class _KinSliderPainter extends CustomPainter {
     required this.thumbRadius,
   });
 
+  /// 当前生效的双极主题数据包。
   final KinThemeData theme;
+
+  /// 归一化后的滑块当前位置比例（0.0 ~ 1.0）。
   final double fraction;
+
+  /// 可选离散刻度分段数量。
   final int? divisions;
+
+  /// 当前滑块手柄是否处于拖拽按压态。
   final bool dragging;
+
+  /// 滑块控件是否启用交互状态。
   final bool enabled;
+
+  /// 菱形星盘滑块手柄基础半径。
   final double thumbRadius;
 
   @override
@@ -457,11 +475,28 @@ class KinProgressGauge extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
               if (label != null)
-                Text(label!, style: theme.typography.bodySmall)
+                Expanded(
+                  child: Text(
+                    label!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.typography.bodySmall,
+                  ),
+                )
               else
                 const SizedBox.shrink(),
+              if (label != null && valueText != null)
+                const SizedBox(width: 6.0),
               if (valueText != null)
-                Text(valueText!, style: theme.typography.monoMetric),
+                Flexible(
+                  child: Text(
+                    valueText!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: theme.typography.monoMetric,
+                  ),
+                ),
             ],
           ),
           SizedBox(height: theme.spacing.xxs),
@@ -490,9 +525,16 @@ class _KinLinearGaugePainter extends CustomPainter {
     required this.highlightColor,
   });
 
+  /// 归一化线性计量进度值（0.0 ~ 1.0）。
   final double progress;
+
+  /// 计量条未填充底槽轨道颜色。
   final Color trackColor;
+
+  /// 计量条已激活进度填充颜色。
   final Color fillColor;
+
+  /// 四等分节拍刻度分割线颜色。
   final Color highlightColor;
 
   @override
@@ -541,9 +583,16 @@ class _KinArcGaugePainter extends CustomPainter {
     required this.thickness,
   });
 
+  /// 归一化弧形计量进度值（0.0 ~ 1.0）。
   final double progress;
+
+  /// 星盘弧形底槽轨道颜色。
   final Color trackColor;
+
+  /// 星盘弧形激活进度描边颜色。
   final Color fillColor;
+
+  /// 弧形轨道与进度条描边粗细。
   final double thickness;
 
   @override

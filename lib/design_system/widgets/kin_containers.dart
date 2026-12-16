@@ -58,25 +58,66 @@ class KinCard extends StatelessWidget {
     final Color bg = backgroundColor ??
         (elevated ? theme.colors.surfaceElevated : theme.colors.surface);
 
+    final List<IKinSurfaceDecorator> innerAuraDecorators =
+        <IKinSurfaceDecorator>[];
+    final List<IKinSurfaceDecorator> bevelFrameDecorators =
+        <IKinSurfaceDecorator>[];
+    final List<IKinSurfaceDecorator> outerEffectDecorators =
+        <IKinSurfaceDecorator>[];
+
+    for (final IKinSurfaceDecorator decorator in decorators) {
+      if (KinSurfaceDecoratorChain.isInnerBackdrop(decorator)) {
+        innerAuraDecorators.add(decorator);
+      } else if (decorator is HardBevelDecorator) {
+        bevelFrameDecorators.add(decorator);
+      } else {
+        outerEffectDecorators.add(decorator);
+      }
+    }
+
+    final bool hasHardBevel = bevelFrameDecorators.isNotEmpty;
+
+    Widget content = Padding(
+      padding: padding ?? EdgeInsets.all(theme.spacing.md),
+      child: child,
+    );
+
+    if (innerAuraDecorators.isNotEmpty) {
+      content = KinSurfaceDecoratorChain.apply(
+        context: context,
+        decorators: innerAuraDecorators,
+        child: content,
+      );
+    }
+
     Widget surface = DecoratedBox(
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(
-          color: theme.colors.borderSubtle,
-          width: theme.surface.strokeWidth,
-        ),
+        borderRadius: hasHardBevel
+            ? BorderRadius.zero
+            : BorderRadius.circular(radius),
+        border: hasHardBevel
+            ? null
+            : Border.all(
+                color: theme.colors.borderSubtle,
+                width: theme.surface.strokeWidth,
+              ),
       ),
-      child: Padding(
-        padding: padding ?? EdgeInsets.all(theme.spacing.md),
-        child: child,
-      ),
+      child: content,
     );
 
-    if (decorators.isNotEmpty) {
+    if (bevelFrameDecorators.isNotEmpty) {
       surface = KinSurfaceDecoratorChain.apply(
         context: context,
-        decorators: decorators,
+        decorators: bevelFrameDecorators,
+        child: surface,
+      );
+    }
+
+    if (outerEffectDecorators.isNotEmpty) {
+      surface = KinSurfaceDecoratorChain.apply(
+        context: context,
+        decorators: outerEffectDecorators,
         child: surface,
       );
     }
@@ -159,10 +200,11 @@ class KinNavDock extends StatelessWidget {
       child: HardBevelDecorator(
         bevelCut: theme.surface.bevelCut,
         borderColor: theme.colors.borderStrong,
-        child: DecoratedBox(
+      ).decorate(
+        context,
+        DecoratedBox(
           decoration: BoxDecoration(
             color: theme.colors.surfaceElevated,
-            borderRadius: BorderRadius.circular(theme.surface.cardRadius),
           ),
           child: Padding(
             padding: EdgeInsets.symmetric(
@@ -200,9 +242,16 @@ class _KinNavDockTab extends StatelessWidget {
     required this.onTap,
   });
 
+  /// 当前页签对应的导航条目数据。
   final KinNavDockItem item;
+
+  /// 当前页签是否处于选中激活态。
   final bool selected;
+
+  /// 页签最小触控高度。
   final double minHeight;
+
+  /// 页签点击触发回调。
   final VoidCallback onTap;
 
   @override
@@ -368,11 +417,13 @@ class KinBadge extends StatelessWidget {
               KinGlyphIcon(glyph: icon!, size: compact ? 12.0 : 14.0, color: fg),
               const SizedBox(width: 4.0),
             ],
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.typography.caption.copyWith(color: fg),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.typography.caption.copyWith(color: fg),
+              ),
             ),
           ],
         ),

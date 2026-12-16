@@ -289,13 +289,14 @@ class _ActiveNote {
 }
 
 class _ByteCursor {
-  _ByteCursor(this.bytes, [this.offset = 0]);
+  /// 构造从首字节起始的二进制读取游标。
+  _ByteCursor(this.bytes);
 
   /// 待解析的底层字节缓冲区。
   final Uint8List bytes;
 
   /// 当前游标读取位置。
-  int offset;
+  int offset = 0;
 
   /// 缓冲区中剩余可读字节数。
   int get remaining => bytes.length - offset;
@@ -443,10 +444,7 @@ class SmfMidiParser {
 
     int maxTick = 0;
 
-    for (int trackIdx = 0; trackIdx < declaredTracks; trackIdx++) {
-      if (cursor.remaining < 8) {
-        break;
-      }
+    while (tracks.length < declaredTracks && cursor.remaining >= 8) {
       final String chunkId = cursor.readAscii(4);
       final int chunkLength = cursor.readUint32BE();
       final Uint8List chunkBytes = cursor.readBytes(chunkLength);
@@ -454,6 +452,7 @@ class SmfMidiParser {
         continue;
       }
 
+      final int trackIdx = tracks.length;
       final MidiTrackData track = _parseTrack(
         trackIndex: trackIdx,
         chunkBytes: chunkBytes,
