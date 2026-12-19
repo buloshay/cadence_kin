@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 
@@ -101,7 +102,8 @@ class KinGlyphIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color resolvedColor = color ?? KinThemeScope.of(context).colors.inkPrimary;
+    final Color resolvedColor =
+        color ?? KinThemeScope.of(context).colors.inkPrimary;
     return SizedBox(
       width: size,
       height: size,
@@ -190,7 +192,6 @@ class _KinGlyphPainter extends CustomPainter {
           ..close();
         canvas.drawPath(star, stroke);
       case KinIconGlyph.arena:
-        // 双刃交叉剑锋与护手（避免与 close 的纯斜叉混淆）
         canvas.drawLine(
           Offset(c.dx - r * 0.78, c.dy + r * 0.78),
           Offset(c.dx + r * 0.78, c.dy - r * 0.78),
@@ -216,15 +217,26 @@ class _KinGlyphPainter extends CustomPainter {
         canvas.drawCircle(Offset(c.dx, c.dy - r * 0.36), r * 0.38, stroke);
         final Path body = Path()
           ..moveTo(c.dx - r * 0.82, c.dy + r * 0.85)
-          ..quadraticBezierTo(c.dx, c.dy + r * 0.08, c.dx + r * 0.82, c.dy + r * 0.85);
+          ..quadraticBezierTo(
+            c.dx,
+            c.dy + r * 0.08,
+            c.dx + r * 0.82,
+            c.dy + r * 0.85,
+          );
         canvas.drawPath(body, stroke);
       case KinIconGlyph.settings:
         canvas.drawCircle(c, r * 0.42, stroke);
         for (int i = 0; i < 6; i++) {
           final double a = i * math.pi / 3.0;
           canvas.drawLine(
-            Offset(c.dx + math.cos(a) * r * 0.62, c.dy + math.sin(a) * r * 0.62),
-            Offset(c.dx + math.cos(a) * r * 0.96, c.dy + math.sin(a) * r * 0.96),
+            Offset(
+              c.dx + math.cos(a) * r * 0.62,
+              c.dy + math.sin(a) * r * 0.62,
+            ),
+            Offset(
+              c.dx + math.cos(a) * r * 0.96,
+              c.dy + math.sin(a) * r * 0.96,
+            ),
             stroke,
           );
         }
@@ -254,7 +266,11 @@ class _KinGlyphPainter extends CustomPainter {
           ..close();
         canvas.drawPath(diamond, fill);
       case KinIconGlyph.musicNote:
-        canvas.drawCircle(Offset(c.dx - r * 0.32, c.dy + r * 0.52), r * 0.28, fill);
+        canvas.drawCircle(
+          Offset(c.dx - r * 0.32, c.dy + r * 0.52),
+          r * 0.28,
+          fill,
+        );
         final Path stem = Path()
           ..moveTo(c.dx - r * 0.06, c.dy + r * 0.48)
           ..lineTo(c.dx - r * 0.06, c.dy - r * 0.76)
@@ -307,8 +323,14 @@ class _KinGlyphPainter extends CustomPainter {
         for (int i = 0; i < 8; i++) {
           final double a = i * math.pi * 0.25;
           canvas.drawLine(
-            Offset(c.dx + math.cos(a) * r * 0.68, c.dy + math.sin(a) * r * 0.68),
-            Offset(c.dx + math.cos(a) * r * 0.98, c.dy + math.sin(a) * r * 0.98),
+            Offset(
+              c.dx + math.cos(a) * r * 0.68,
+              c.dy + math.sin(a) * r * 0.68,
+            ),
+            Offset(
+              c.dx + math.cos(a) * r * 0.98,
+              c.dy + math.sin(a) * r * 0.98,
+            ),
             stroke,
           );
         }
@@ -342,7 +364,11 @@ class _KinGlyphPainter extends CustomPainter {
           ..lineTo(c.dx - r * 0.24, c.dy + r * 0.28);
         canvas.drawPath(u, stroke);
         canvas.drawArc(
-          Rect.fromCenter(center: Offset(c.dx + r * 0.08, c.dy + r * 0.24), width: r * 1.25, height: r * 0.95),
+          Rect.fromCenter(
+            center: Offset(c.dx + r * 0.08, c.dy + r * 0.24),
+            width: r * 1.25,
+            height: r * 0.95,
+          ),
           -math.pi * 0.85,
           math.pi * 1.2,
           false,
@@ -356,7 +382,11 @@ class _KinGlyphPainter extends CustomPainter {
           ..lineTo(c.dx + r * 0.24, c.dy + r * 0.28);
         canvas.drawPath(rd, stroke);
         canvas.drawArc(
-          Rect.fromCenter(center: Offset(c.dx - r * 0.08, c.dy + r * 0.24), width: r * 1.25, height: r * 0.95),
+          Rect.fromCenter(
+            center: Offset(c.dx - r * 0.08, c.dy + r * 0.24),
+            width: r * 1.25,
+            height: r * 0.95,
+          ),
           -math.pi * 0.15,
           -math.pi * 1.2,
           false,
@@ -383,26 +413,273 @@ class _KinGlyphPainter extends CustomPainter {
 
 /// 按钮语义变体枚举。
 ///
-/// 【职责说明】定义非标触控按钮的主强调、次级、危险警示与幽灵描边四种视觉变体。
+/// 【职责说明】定义非标触控按钮的拉丝锻金主按钮、磨砂温室玻璃次按钮、红宝石金属危险按钮与幽灵描边四种视觉变体。
 /// 【设计模式】变体策略标识（Variant Enum）。
 /// 【设计原则】单一职责原则（SRP）、开闭原则（OCP）。
 enum KinButtonVariant {
-  /// 主操作按钮（琥珀金/锻金实心填充 + 高对比文字）。
+  /// 主操作按钮（拉丝古金/锻珀勋章渐变 + 镜面顶棱 + 高对比文字）。
   primary,
 
-  /// 次操作按钮（浮起卡面 + 强金属边框）。
+  /// 次操作按钮（磨砂温室玻璃半透渐变 + 黄铜边线）。
   secondary,
 
-  /// 危险警示按钮（危险红实心填充 + 高对比文字）。
+  /// 危险警示按钮（红宝石金属渐变 + 锐利斜棱描边）。
   danger,
 
-  /// 透明幽灵按钮（仅文字与细边线）。
+  /// 透明幽灵按钮（仅文字与细微玻璃边线）。
   ghost,
 }
 
-/// 非标触控按钮组件。
+class _JeweledButtonVisualSpec {
+  const _JeweledButtonVisualSpec({
+    required this.foreground,
+    required this.decoration,
+    required this.topRimColor,
+    required this.borderWidth,
+  });
+
+  /// 按钮前景文字与图标颜色（严格维持 WCAG AA >= 4.5:1）。
+  final Color foreground;
+
+  /// 按钮主体渐变、边框与环境发光装饰。
+  final BoxDecoration decoration;
+
+  /// 按钮上沿 1px 内侧镜面高光颜色。
+  final Color topRimColor;
+
+  /// 边框描边宽度。
+  final double borderWidth;
+
+  /// 按当前双极主题与按钮变体解析完整的珠宝/锻金视觉规格。
+  static _JeweledButtonVisualSpec resolve({
+    required KinThemeData theme,
+    required KinButtonVariant variant,
+    required bool interactive,
+  }) {
+    final KinColorTokens c = theme.colors;
+    final double radius = theme.surface.controlRadius;
+    final BorderRadius borderRadius = BorderRadius.circular(radius);
+    final bool isLight = theme.isLight;
+
+    switch (variant) {
+      case KinButtonVariant.primary:
+        final Color topGold = isLight
+            ? Color.lerp(c.primary, const Color(0xFFB5690A), 0.34)!
+            : Color.lerp(c.primary, const Color(0xFFFFF4C8), 0.22)!;
+        final Color bottomGold = isLight
+            ? Color.lerp(c.primary, const Color(0xFF6B3900), 0.34)!
+            : Color.lerp(c.primary, const Color(0xFFD08614), 0.26)!;
+        final Color borderGold = isLight
+            ? Color.lerp(c.primary, const Color(0xFF562D00), 0.40)!
+            : Color.lerp(c.primary, const Color(0xFFFFECA8), 0.40)!;
+        final double strokeW = theme.surface.strongStrokeWidth * 0.85;
+
+        return _JeweledButtonVisualSpec(
+          foreground: c.onPrimary,
+          topRimColor: isLight
+              ? const Color(0x52FFF9EA)
+              : const Color(0x78FFFDF2),
+          borderWidth: strokeW,
+          decoration: BoxDecoration(
+            borderRadius: borderRadius,
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: const <double>[0.0, 0.48, 1.0],
+              colors: <Color>[topGold, c.primary, bottomGold],
+            ),
+            border: Border.all(color: borderGold, width: strokeW),
+            boxShadow: interactive
+                ? <BoxShadow>[
+                    BoxShadow(
+                      color: c.glowPrimary.withValues(
+                        alpha: isLight ? 0.26 : 0.36,
+                      ),
+                      blurRadius: 12.0,
+                      offset: const Offset(0.0, 3.0),
+                    ),
+                    BoxShadow(
+                      color: c.bevelShadow.withValues(
+                        alpha: isLight ? 0.18 : 0.36,
+                      ),
+                      blurRadius: 6.0,
+                      offset: const Offset(0.0, 2.0),
+                    ),
+                  ]
+                : const <BoxShadow>[],
+          ),
+        );
+
+      case KinButtonVariant.secondary:
+        final Color topGlass = isLight
+            ? Color.lerp(c.surface, const Color(0xFFFFFFFF), 0.42)!
+                .withValues(alpha: 0.95)
+            : Color.lerp(c.surfaceElevated, c.primary, 0.08)!
+                .withValues(alpha: 0.88);
+        final Color bottomGlass = isLight
+            ? c.surfaceElevated.withValues(alpha: 0.93)
+            : c.surface.withValues(alpha: 0.92);
+        final Color brassBorder = Color.lerp(
+          c.borderStrong,
+          c.primary,
+          isLight ? 0.20 : 0.24,
+        )!;
+        final double strokeW = theme.surface.strongStrokeWidth;
+
+        return _JeweledButtonVisualSpec(
+          foreground: c.inkPrimary,
+          topRimColor: isLight
+              ? const Color(0xB5FFFFFF)
+              : c.bevelHighlight.withValues(alpha: 0.34),
+          borderWidth: strokeW,
+          decoration: BoxDecoration(
+            borderRadius: borderRadius,
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: <Color>[topGlass, bottomGlass],
+            ),
+            border: Border.all(color: brassBorder, width: strokeW),
+            boxShadow: interactive
+                ? <BoxShadow>[
+                    BoxShadow(
+                      color: c.bevelShadow.withValues(
+                        alpha: isLight ? 0.16 : 0.34,
+                      ),
+                      blurRadius: 8.0,
+                      offset: const Offset(0.0, 3.0),
+                    ),
+                  ]
+                : const <BoxShadow>[],
+          ),
+        );
+
+      case KinButtonVariant.danger:
+        final Color topRuby = isLight
+            ? Color.lerp(c.danger, const Color(0xFFC73347), 0.30)!
+            : Color.lerp(c.danger, const Color(0xFFFFB2BC), 0.22)!;
+        final Color bottomRuby = isLight
+            ? Color.lerp(c.danger, const Color(0xFF7D1321), 0.32)!
+            : Color.lerp(c.danger, const Color(0xFFD2384B), 0.25)!;
+        final Color borderRuby = isLight
+            ? Color.lerp(c.danger, const Color(0xFF630D18), 0.40)!
+            : Color.lerp(c.danger, const Color(0xFFFFC7CE), 0.38)!;
+        final double strokeW = theme.surface.strongStrokeWidth * 0.85;
+
+        return _JeweledButtonVisualSpec(
+          foreground: c.onDanger,
+          topRimColor: isLight
+              ? const Color(0x4DFFF2F4)
+              : const Color(0x70FFF5F7),
+          borderWidth: strokeW,
+          decoration: BoxDecoration(
+            borderRadius: borderRadius,
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: const <double>[0.0, 0.50, 1.0],
+              colors: <Color>[topRuby, c.danger, bottomRuby],
+            ),
+            border: Border.all(color: borderRuby, width: strokeW),
+            boxShadow: interactive
+                ? <BoxShadow>[
+                    BoxShadow(
+                      color: c.danger.withValues(
+                        alpha: isLight ? 0.22 : 0.32,
+                      ),
+                      blurRadius: 11.0,
+                      offset: const Offset(0.0, 3.0),
+                    ),
+                  ]
+                : const <BoxShadow>[],
+          ),
+        );
+
+      case KinButtonVariant.ghost:
+        final double strokeW = theme.surface.strokeWidth;
+        return _JeweledButtonVisualSpec(
+          foreground: c.inkPrimary,
+          topRimColor: c.bevelHighlight.withValues(
+            alpha: isLight ? 0.24 : 0.14,
+          ),
+          borderWidth: strokeW,
+          decoration: BoxDecoration(
+            color: c.surface.withValues(alpha: isLight ? 0.18 : 0.14),
+            borderRadius: borderRadius,
+            border: Border.all(color: c.borderSubtle, width: strokeW),
+          ),
+        );
+    }
+  }
+}
+
+class _ButtonSpecularRimPainter extends CustomPainter {
+  const _ButtonSpecularRimPainter({
+    required this.radius,
+    required this.rimColor,
+    required this.borderWidth,
+  });
+
+  /// 控件圆角半径。
+  final double radius;
+
+  /// 顶部内缘镜面高光颜色。
+  final Color rimColor;
+
+  /// 外边框线宽。
+  final double borderWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width < 10.0 || size.height < 10.0 || rimColor.a <= 0.01) {
+      return;
+    }
+    final double inset = borderWidth + 0.5;
+    final double w = size.width - inset * 2.0;
+    final double h = size.height - inset * 2.0;
+    if (w <= 2.0 || h <= 2.0) {
+      return;
+    }
+    final double innerR = math.max(0.0, radius - inset);
+    final RRect innerRRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(inset, inset, w, h),
+      Radius.circular(innerR),
+    );
+
+    canvas.save();
+    canvas.clipRect(
+      Rect.fromLTWH(0.0, 0.0, size.width, inset + math.max(10.0, innerR + 2.0)),
+    );
+    canvas.drawRRect(
+      innerRRect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0
+        ..shader = ui.Gradient.linear(
+          Offset(0.0, inset),
+          Offset(size.width, inset + innerR),
+          <Color>[
+            rimColor.withValues(alpha: rimColor.a * 0.25),
+            rimColor,
+            rimColor.withValues(alpha: rimColor.a * 0.25),
+          ],
+          const <double>[0.0, 0.5, 1.0],
+        ),
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_ButtonSpecularRimPainter oldDelegate) {
+    return oldDelegate.radius != radius ||
+        oldDelegate.rimColor != rimColor ||
+        oldDelegate.borderWidth != borderWidth;
+  }
+}
+
+/// 非标拉丝锻金与磨砂温室玻璃触控按钮组件。
 ///
-/// 【职责说明】提供最小触控尺寸 >= 48x48dp、按压缩放微动效、斜切金属描边与 WCAG AA 高对比度
+/// 【职责说明】提供最小触控尺寸 >= 48x48dp、按压缩放微动效、拉丝金属/磨砂玻璃立体渐变、1px 镜面顶棱与 WCAG AA 高对比度
 /// 的完全自定义按钮，不依赖任何 Material/Cupertino 控件。
 /// 【设计模式】状态化交互控件（Stateful Widget）。
 /// 【设计原则】单一职责原则（SRP）、开闭原则（OCP）、迪米特法则（LoD）。
@@ -468,17 +745,17 @@ class _KinButtonState extends State<KinButton> {
   @override
   Widget build(BuildContext context) {
     final KinThemeData theme = KinThemeScope.of(context);
-    final KinColorTokens c = theme.colors;
-    final double enforcedMinH = math.max(widget.minHeight, theme.spacing.minTouchTarget);
-    final double enforcedMinW = math.max(widget.minWidth, theme.spacing.minTouchTarget);
+    final double enforcedMinH =
+        math.max(widget.minHeight, theme.spacing.minTouchTarget);
+    final double enforcedMinW =
+        math.max(widget.minWidth, theme.spacing.minTouchTarget);
 
-    final (Color bg, Color fg, Color border) = switch (widget.variant) {
-      KinButtonVariant.primary => (c.primary, c.onPrimary, c.primary),
-      KinButtonVariant.secondary => (c.surfaceElevated, c.inkPrimary, c.borderStrong),
-      KinButtonVariant.danger => (c.danger, c.onDanger, c.danger),
-      KinButtonVariant.ghost => (const Color(0x00000000), c.inkPrimary, c.borderSubtle),
-    };
-
+    final _JeweledButtonVisualSpec spec = _JeweledButtonVisualSpec.resolve(
+      theme: theme,
+      variant: widget.variant,
+      interactive: _interactive,
+    );
+    final Color fg = spec.foreground;
     final double opacity = _interactive ? 1.0 : 0.45;
 
     final Widget content = Row(
@@ -512,7 +789,8 @@ class _KinButtonState extends State<KinButton> {
         behavior: HitTestBehavior.opaque,
         onTapDown: _interactive ? (_) => setState(() => _pressed = true) : null,
         onTapUp: _interactive ? (_) => setState(() => _pressed = false) : null,
-        onTapCancel: _interactive ? () => setState(() => _pressed = false) : null,
+        onTapCancel:
+            _interactive ? () => setState(() => _pressed = false) : null,
         onTap: _interactive ? widget.onPressed : null,
         child: AnimatedScale(
           scale: _pressed ? 0.96 : 1.0,
@@ -525,23 +803,26 @@ class _KinButtonState extends State<KinButton> {
                 minHeight: enforcedMinH,
                 minWidth: widget.expanded ? double.infinity : enforcedMinW,
               ),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(theme.surface.controlRadius),
-                  border: Border.all(
-                    color: border,
-                    width: widget.variant == KinButtonVariant.secondary
-                        ? theme.surface.strongStrokeWidth
-                        : theme.surface.strokeWidth,
-                  ),
+              child: CustomPaint(
+                foregroundPainter: _ButtonSpecularRimPainter(
+                  radius: theme.surface.controlRadius,
+                  rimColor: spec.topRimColor,
+                  borderWidth: spec.borderWidth,
                 ),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: widget.compact ? theme.spacing.xs : theme.spacing.md,
-                    vertical: theme.spacing.sm,
+                child: DecoratedBox(
+                  decoration: spec.decoration,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: widget.compact
+                          ? theme.spacing.xs
+                          : theme.spacing.md,
+                      vertical: theme.spacing.sm,
+                    ),
+                    child: Center(
+                      widthFactor: widget.expanded ? null : 1.0,
+                      child: content,
+                    ),
                   ),
-                  child: Center(widthFactor: widget.expanded ? null : 1.0, child: content),
                 ),
               ),
             ),
@@ -554,7 +835,7 @@ class _KinButtonState extends State<KinButton> {
 
 /// 自绘矢量图标按钮组件。
 ///
-/// 【职责说明】提供最小触控热区 >= 48x48dp 的纯图标操作按钮，内置按压缩放微动效与无障碍语义标签。
+/// 【职责说明】提供最小触控热区 >= 48x48dp、垂直立体玻璃/金属光泽与镜面顶棱高光的纯图标操作按钮，内置按压缩放微动效与无障碍语义标签。
 /// 【设计模式】状态化交互控件（Stateful Widget）。
 /// 【设计原则】单一职责原则（SRP）、接口隔离原则（ISP）。
 class KinIconButton extends StatefulWidget {
@@ -603,15 +884,14 @@ class _KinIconButtonState extends State<KinIconButton> {
   @override
   Widget build(BuildContext context) {
     final KinThemeData theme = KinThemeScope.of(context);
-    final KinColorTokens c = theme.colors;
-    final double resolvedSize = math.max(widget.size, theme.spacing.minTouchTarget);
+    final double resolvedSize =
+        math.max(widget.size, theme.spacing.minTouchTarget);
 
-    final (Color bg, Color fg, Color border) = switch (widget.variant) {
-      KinButtonVariant.primary => (c.primary, c.onPrimary, c.primary),
-      KinButtonVariant.secondary => (c.surfaceElevated, c.inkPrimary, c.borderStrong),
-      KinButtonVariant.danger => (c.danger, c.onDanger, c.danger),
-      KinButtonVariant.ghost => (const Color(0x00000000), c.inkPrimary, c.borderSubtle),
-    };
+    final _JeweledButtonVisualSpec spec = _JeweledButtonVisualSpec.resolve(
+      theme: theme,
+      variant: widget.variant,
+      interactive: _interactive,
+    );
 
     return Semantics(
       button: true,
@@ -621,7 +901,8 @@ class _KinIconButtonState extends State<KinIconButton> {
         behavior: HitTestBehavior.opaque,
         onTapDown: _interactive ? (_) => setState(() => _pressed = true) : null,
         onTapUp: _interactive ? (_) => setState(() => _pressed = false) : null,
-        onTapCancel: _interactive ? () => setState(() => _pressed = false) : null,
+        onTapCancel:
+            _interactive ? () => setState(() => _pressed = false) : null,
         onTap: _interactive ? widget.onPressed : null,
         child: AnimatedScale(
           scale: _pressed ? 0.94 : 1.0,
@@ -632,20 +913,20 @@ class _KinIconButtonState extends State<KinIconButton> {
             child: SizedBox(
               width: resolvedSize,
               height: resolvedSize,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(theme.surface.controlRadius),
-                  border: Border.all(
-                    color: border,
-                    width: theme.surface.strokeWidth,
-                  ),
+              child: CustomPaint(
+                foregroundPainter: _ButtonSpecularRimPainter(
+                  radius: theme.surface.controlRadius,
+                  rimColor: spec.topRimColor,
+                  borderWidth: spec.borderWidth,
                 ),
-                child: Center(
-                  child: KinGlyphIcon(
-                    glyph: widget.icon,
-                    size: widget.iconSize,
-                    color: fg,
+                child: DecoratedBox(
+                  decoration: spec.decoration,
+                  child: Center(
+                    child: KinGlyphIcon(
+                      glyph: widget.icon,
+                      size: widget.iconSize,
+                      color: spec.foreground,
+                    ),
                   ),
                 ),
               ),

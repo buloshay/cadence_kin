@@ -45,16 +45,42 @@ class ConvergingBeatBar extends StatelessWidget {
       null => theme.colors.inkSecondary,
     };
 
+    final Color gildedRim = Color.lerp(
+      theme.colors.borderStrong,
+      theme.colors.primary,
+      theme.isLight ? 0.42 : 0.48,
+    )!;
+
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: theme.colors.surface.withValues(
-          alpha: theme.isLight ? 0.94 : 0.88,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[
+            Color.lerp(
+              theme.colors.surfaceElevated,
+              theme.colors.primary,
+              theme.isLight ? 0.08 : 0.10,
+            )!.withValues(alpha: theme.isLight ? 0.93 : 0.86),
+            theme.colors.surface.withValues(
+              alpha: theme.isLight ? 0.90 : 0.82,
+            ),
+          ],
         ),
-        borderRadius: BorderRadius.circular(theme.surface.controlRadius),
+        borderRadius: BorderRadius.circular(14.0),
         border: Border.all(
-          color: theme.colors.borderSubtle,
-          width: theme.surface.strokeWidth,
+          color: gildedRim,
+          width: 1.25,
         ),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: theme.colors.glowPrimary.withValues(
+              alpha: theme.isLight ? 0.10 : 0.18,
+            ),
+            blurRadius: 10.0,
+            offset: const Offset(0.0, 2.0),
+          ),
+        ],
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(
@@ -82,7 +108,8 @@ class ConvergingBeatBar extends StatelessWidget {
                 Text(
                   '${bpm.round()} BPM',
                   style: theme.typography.caption.copyWith(
-                    color: theme.colors.inkMuted,
+                    color: theme.colors.inkSecondary,
+                    fontWeight: FontWeight.w600,
                     fontSize: 10.5,
                   ),
                 ),
@@ -110,7 +137,7 @@ class ConvergingBeatBar extends StatelessWidget {
   }
 }
 
-/// 汇聚节拍条内部矢量绘制器。
+/// 汇聚节拍条内部鎏金毛玻璃轨道与菱形宝石准星绘制器。
 class _ConvergingBeatBarPainter extends CustomPainter {
   /// 构造汇聚节拍条内部绘制器。
   const _ConvergingBeatBarPainter({
@@ -136,50 +163,92 @@ class _ConvergingBeatBarPainter extends CustomPainter {
     final double cy = size.height * 0.5;
     final double cx = size.width * 0.5;
     final double halfSpan = math.max(16.0, cx - 10.0);
+    final double impactPulse = math.exp(-5.0 * (beatPhase % 1.0));
 
-    canvas.drawLine(
-      Offset(cx - halfSpan, cy),
-      Offset(cx + halfSpan, cy),
+    // 1. 随节拍闪烁的鎏金流光导轨底槽（Beat Pulse Track Sheen）
+    final Rect railRect = Rect.fromCenter(
+      center: Offset(cx, cy),
+      width: halfSpan * 2.0,
+      height: 3.2,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(railRect, const Radius.circular(2.0)),
       Paint()
-        ..strokeWidth = 2.0
-        ..color = theme.colors.borderSubtle,
+        ..shader = ui.Gradient.linear(
+          Offset(cx - halfSpan, cy),
+          Offset(cx + halfSpan, cy),
+          <Color>[
+            theme.colors.borderSubtle.withValues(alpha: 0.45),
+            Color.lerp(
+              theme.colors.primary,
+              accentOverride,
+              0.45,
+            )!.withValues(
+              alpha: (theme.isLight ? 0.34 : 0.46) + 0.28 * impactPulse,
+            ),
+            theme.colors.borderSubtle.withValues(alpha: 0.45),
+          ],
+          const <double>[0.0, 0.5, 1.0],
+        ),
     );
 
-    // 中心命中窗口微光带
-    final double sweetZoneW = math.min(34.0, halfSpan * 0.24);
+    // 2. 中心命中甜区柔和发光窗口
+    final double sweetZoneW = math.min(36.0, halfSpan * 0.25);
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(cx, cy), width: sweetZoneW * 2.0, height: 6.0),
-        const Radius.circular(3.0),
+        Rect.fromCenter(
+          center: Offset(cx, cy),
+          width: sweetZoneW * 2.0,
+          height: 7.0,
+        ),
+        const Radius.circular(3.5),
       ),
-      Paint()..color = accentOverride.withValues(alpha: theme.isLight ? 0.16 : 0.22),
+      Paint()
+        ..color = accentOverride.withValues(
+          alpha: (theme.isLight ? 0.18 : 0.24) + 0.14 * impactPulse,
+        ),
     );
 
-    // 两侧双拍汇聚音符游标（主游标与预备下一拍游标）
+    // 3. 两侧双拍汇聚音符游标（带柔和光晕与锐利宝石芯）
     for (int k = 0; k < 2; k++) {
       final double rawProgress = ((beatPhase % 1.0) + k * 0.5) % 1.0;
       final double distRatio = 1.0 - rawProgress;
       final double dx = halfSpan * distRatio;
-      final double pipAlpha = (0.38 + 0.62 * rawProgress).clamp(0.0, 1.0);
-      final Color pipColor = k == 0 ? theme.colors.particleCyan : theme.colors.particleGold;
-      final Paint pipPaint = Paint()
-        ..color = pipColor.withValues(alpha: pipAlpha);
+      final double pipAlpha = (0.42 + 0.58 * rawProgress).clamp(0.0, 1.0);
+      final Color pipColor =
+          k == 0 ? theme.colors.particleCyan : theme.colors.particleGold;
 
       for (final double dir in const <double>[-1.0, 1.0]) {
         final Offset pipCenter = Offset(cx + dir * dx, cy);
+        final RRect pipRRect = RRect.fromRectAndRadius(
+          Rect.fromCenter(center: pipCenter, width: 5.4, height: 12.0),
+          const Radius.circular(2.7),
+        );
         canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromCenter(center: pipCenter, width: 5.0, height: 11.5),
-            const Radius.circular(2.5),
-          ),
-          pipPaint,
+          pipRRect,
+          Paint()
+            ..color = pipColor.withValues(alpha: pipAlpha * 0.40)
+            ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 3.0),
+        );
+        canvas.drawRRect(
+          pipRRect,
+          Paint()..color = pipColor.withValues(alpha: pipAlpha),
         );
       }
     }
 
-    // 中心菱形节拍命中准星
-    final double impactPulse = math.exp(-5.0 * (beatPhase % 1.0));
-    final double r = 6.2 + 2.8 * impactPulse;
+    // 4. 中心菱形节拍命中准星（Richer Diamond Crosshair Glow + Jewel Facet Core）
+    final double r = 6.5 + 3.0 * impactPulse;
+    canvas.drawCircle(
+      Offset(cx, cy),
+      r * 1.45,
+      Paint()
+        ..color = accentOverride.withValues(
+          alpha: (theme.isLight ? 0.26 : 0.42) + 0.22 * impactPulse,
+        )
+        ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 5.2),
+    );
+
     final Path diamond = Path()
       ..moveTo(cx, cy - r)
       ..lineTo(cx + r, cy)
@@ -192,7 +261,12 @@ class _ConvergingBeatBarPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5
-        ..color = theme.colors.onPrimary,
+        ..color = const Color(0xFFFFFCF2),
+    );
+    canvas.drawCircle(
+      Offset(cx, cy),
+      1.9 + 0.9 * impactPulse,
+      Paint()..color = const Color(0xFFFFFDF8),
     );
   }
 
@@ -1444,33 +1518,68 @@ class CombatActionOrbButton extends StatelessWidget {
       );
     }
 
-    final Color bg = highlighted
-        ? (accentTone ? theme.colors.accent : theme.colors.primary)
-        : theme.colors.surfaceElevated;
+    final double pulse =
+        0.55 + 0.45 * math.exp(-3.8 * (beatPhase % 1.0));
+    final Color accentRim =
+        accentTone ? theme.colors.accent : theme.colors.primary;
     final Color fg = highlighted
-        ? (accentTone ? theme.colors.onAccent : theme.colors.onPrimary)
-        : theme.colors.inkPrimary;
-    final Color border = highlighted
-        ? bg
-        : (accentTone ? theme.colors.accent : theme.colors.borderStrong);
+        ? (accentTone ? const Color(0xFF07181B) : const Color(0xFF10131C))
+        : (theme.isLight ? theme.colors.inkPrimary : const Color(0xFFF3F6FF));
+    final Color iconColor = highlighted
+        ? fg
+        : (theme.isLight
+            ? Color.lerp(accentRim, theme.colors.inkPrimary, 0.25)!
+            : accentRim);
+    final Color haloColor = highlighted
+        ? (accentTone ? theme.colors.glowAccent : theme.colors.glowPrimary)
+        : (accentTone
+            ? theme.colors.accent.withValues(
+                alpha: theme.isLight ? 0.20 : 0.30,
+              )
+            : theme.colors.primary.withValues(
+                alpha: theme.isLight ? 0.10 : 0.16,
+              ));
 
-    Widget tile = ConstrainedBox(
+    final Widget tile = ConstrainedBox(
       constraints: BoxConstraints(minWidth: resolvedW, minHeight: resolvedH),
-      child: HardBevelDecorator(
-        bevelCut: 8.0,
-        borderColor: border,
-        accentCorners: highlighted,
-      ).decorate(
-        context,
-        DecoratedBox(
-          decoration: BoxDecoration(color: bg),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18.0),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: haloColor.withValues(
+                alpha: highlighted
+                    ? ((theme.isLight ? 0.32 : 0.48) * pulse).clamp(0.14, 0.62)
+                    : (accentTone
+                        ? (theme.isLight ? 0.18 : 0.28)
+                        : (theme.isLight ? 0.10 : 0.16)),
+              ),
+              blurRadius: highlighted ? (13.0 + 6.0 * pulse) : 10.0,
+              spreadRadius: highlighted ? (0.8 * pulse) : 0.0,
+            ),
+            BoxShadow(
+              color: const Color(0xFF03060E).withValues(
+                alpha: theme.isLight ? 0.12 : 0.42,
+              ),
+              blurRadius: 7.0,
+              offset: const Offset(0.0, 3.0),
+            ),
+          ],
+        ),
+        child: CustomPaint(
+          painter: _SynthOrbMedallionPainter(
+            theme: theme,
+            highlighted: highlighted,
+            accentTone: accentTone,
+            pulse: pulse,
+          ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 6.0),
+            padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 6.0),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                KinGlyphIcon(glyph: icon, size: 17.0, color: fg),
+                KinGlyphIcon(glyph: icon, size: 17.5, color: iconColor),
                 const SizedBox(height: 2.0),
                 FittedBox(
                   fit: BoxFit.scaleDown,
@@ -1479,7 +1588,8 @@ class CombatActionOrbButton extends StatelessWidget {
                     maxLines: 1,
                     style: theme.typography.caption.copyWith(
                       color: fg,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.55,
                       fontSize: 10.5,
                     ),
                   ),
@@ -1490,13 +1600,6 @@ class CombatActionOrbButton extends StatelessWidget {
         ),
       ),
     );
-
-    if (highlighted) {
-      tile = BeatGlowDecorator(
-        beatPhase: beatPhase,
-        glowColor: accentTone ? theme.colors.glowAccent : theme.colors.glowPrimary,
-      ).decorate(context, tile);
-    }
 
     return Semantics(
       button: true,
@@ -1511,6 +1614,158 @@ class CombatActionOrbButton extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// 合成器黑曜玻璃 / 拉丝黄铜宝石战斗按键绘制器（圆角胶囊勋章、径向宝石光泽、斜角金属边与顶部镜面高光弧）。
+class _SynthOrbMedallionPainter extends CustomPainter {
+  /// 构造合成器宝石动作勋章绘制器。
+  const _SynthOrbMedallionPainter({
+    required this.theme,
+    required this.highlighted,
+    required this.accentTone,
+    required this.pulse,
+  });
+
+  /// 当前激活的主题令牌包。
+  final KinThemeData theme;
+
+  /// 是否处于高亮就绪或主打击激活态。
+  final bool highlighted;
+
+  /// 是否使用辅共鸣青色宝石调性。
+  final bool accentTone;
+
+  /// 当前节拍脉冲归一化增益（0.55 ~ 1.0）。
+  final double pulse;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) {
+      return;
+    }
+    final Rect full = Offset.zero & size;
+    const Radius cornerR = Radius.circular(18.0);
+    final RRect outerRRect = RRect.fromRectAndRadius(full.deflate(0.8), cornerR);
+
+    // 1. 垂直基底渐变（熔金 / 翡翠宝石或半透明黑曜蓝 / 象牙玻璃）
+    final List<Color> baseStops = highlighted
+        ? (accentTone
+            ? const <Color>[
+                Color(0xFF54F2D6),
+                Color(0xFF28C8B0),
+                Color(0xFF179384),
+              ]
+            : const <Color>[
+                Color(0xFFFAD26A),
+                Color(0xFFEEAF35),
+                Color(0xFFC98218),
+              ])
+        : (theme.isLight
+            ? <Color>[
+                const Color(0xFFFFFDF8).withValues(alpha: 0.96),
+                const Color(0xFFF3EBDA).withValues(alpha: 0.94),
+                const Color(0xFFE5D9C1).withValues(alpha: 0.95),
+              ]
+            : <Color>[
+                const Color(0xFF1F2D52).withValues(alpha: 0.92),
+                const Color(0xFF131C36).withValues(alpha: 0.94),
+                const Color(0xFF0B1021).withValues(alpha: 0.96),
+              ]);
+
+    canvas.drawRRect(
+      outerRRect,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          Offset(size.width * 0.5, 0.0),
+          Offset(size.width * 0.5, size.height),
+          baseStops,
+          const <double>[0.0, 0.54, 1.0],
+        ),
+    );
+
+    // 2. 内部径向宝石心核微光（Inner Radial Jewel Core Glow）
+    final Color jewelCore = accentTone
+        ? theme.colors.particleCyan
+        : theme.colors.particleGold;
+    final Offset coreCenter = Offset(size.width * 0.5, size.height * 0.28);
+    final double coreRadius = math.max(size.width, size.height) * 0.68;
+    canvas.save();
+    canvas.clipRRect(outerRRect);
+    canvas.drawCircle(
+      coreCenter,
+      coreRadius,
+      Paint()
+        ..shader = ui.Gradient.radial(
+          coreCenter,
+          coreRadius,
+          <Color>[
+            (highlighted ? const Color(0xFFFFFFFF) : jewelCore).withValues(
+              alpha: highlighted
+                  ? (0.28 * pulse)
+                  : (theme.isLight ? 0.16 : 0.22),
+            ),
+            jewelCore.withValues(alpha: 0.0),
+          ],
+        ),
+    );
+
+    // 3. 顶部精细内嵌镜面高光边（Delicate Inner Top Specular Highlight Rim）
+    final RRect innerSpecular = RRect.fromRectAndRadius(
+      Rect.fromLTWH(2.2, 2.0, math.max(0.0, size.width - 4.4), size.height * 0.46),
+      const Radius.circular(16.0),
+    );
+    canvas.drawRRect(
+      innerSpecular,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(0.0, 2.0),
+          Offset(0.0, size.height * 0.48),
+          <Color>[
+            const Color(0xFFFFFFFF).withValues(
+              alpha: highlighted ? 0.42 : (theme.isLight ? 0.65 : 0.20),
+            ),
+            const Color(0xFFFFFFFF).withValues(alpha: 0.0),
+          ],
+        ),
+    );
+    canvas.restore();
+
+    // 4. 拉丝金属斜角外圈描边（Metallic Beveled Border Rim）
+    final Color topRimColor = highlighted
+        ? const Color(0xFFFFF8DC)
+        : (accentTone
+            ? Color.lerp(theme.colors.accent, const Color(0xFFFFFFFF), 0.32)!
+            : Color.lerp(theme.colors.primary, const Color(0xFFFFF2C6), 0.28)!);
+    final Color bottomRimColor = highlighted
+        ? (accentTone ? const Color(0xFF0E6E63) : const Color(0xFF8C550A))
+        : (accentTone
+            ? theme.colors.accent.withValues(alpha: 0.68)
+            : Color.lerp(
+                theme.colors.borderStrong,
+                theme.colors.primary,
+                0.45,
+              )!);
+
+    canvas.drawRRect(
+      outerRRect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = highlighted ? 1.85 : 1.45
+        ..shader = ui.Gradient.linear(
+          Offset.zero,
+          Offset(size.width, size.height),
+          <Color>[topRimColor, bottomRimColor],
+        ),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SynthOrbMedallionPainter oldDelegate) {
+    return oldDelegate.theme != theme ||
+        oldDelegate.highlighted != highlighted ||
+        oldDelegate.accentTone != accentTone ||
+        oldDelegate.pulse != pulse;
   }
 }
 

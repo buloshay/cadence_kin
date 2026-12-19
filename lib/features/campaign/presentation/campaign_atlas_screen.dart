@@ -892,6 +892,42 @@ class _ConstellationPathCanvas extends StatelessWidget {
               child: Stack(
                 children: <Widget>[
                   Positioned.fill(
+                    child: Image.asset(
+                      KinAssetCatalog.biomeBannerForAct(act.actNumber),
+                      fit: BoxFit.cover,
+                      gaplessPlayback: true,
+                      filterQuality: FilterQuality.medium,
+                      errorBuilder: (
+                        BuildContext context,
+                        Object error,
+                        StackTrace? stackTrace,
+                      ) =>
+                          const SizedBox.shrink(),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: theme.isLight
+                              ? const <Color>[
+                                  Color(0x280B1224),
+                                  Color(0x3A0B1224),
+                                  Color(0x4E0B1224),
+                                ]
+                              : const <Color>[
+                                  Color(0x55060B18),
+                                  Color(0x32091228),
+                                  Color(0x8C060B18),
+                                ],
+                          stops: const <double>[0.0, 0.48, 1.0],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned.fill(
                     child: CustomPaint(
                       key: const Key('campaign_constellation_canvas'),
                       painter: _ConstellationPathPainter(
@@ -909,11 +945,13 @@ class _ConstellationPathCanvas extends StatelessWidget {
                     child: IgnorePointer(
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: theme.colors.canvas.withValues(alpha: 0.72),
+                          color: theme.isLight
+                              ? const Color(0xEDFFFDF7)
+                              : const Color(0xCF070C1A),
                           borderRadius:
                               BorderRadius.circular(theme.surface.pillRadius),
                           border: Border.all(
-                            color: biome.primaryTint.withValues(alpha: 0.42),
+                            color: biome.primaryTint.withValues(alpha: 0.58),
                           ),
                         ),
                         child: Padding(
@@ -926,8 +964,18 @@ class _ConstellationPathCanvas extends StatelessWidget {
                             style: theme.typography.caption.copyWith(
                               fontSize: 10.0,
                               letterSpacing: 0.4,
-                              fontWeight: FontWeight.w700,
-                              color: biome.primaryTint,
+                              fontWeight: FontWeight.w800,
+                              color: theme.isLight
+                                  ? Color.lerp(
+                                      biome.primaryTint,
+                                      const Color(0xFF0E1526),
+                                      0.38,
+                                    )!
+                                  : Color.lerp(
+                                      biome.primaryTint,
+                                      const Color(0xFFFFFFFF),
+                                      0.26,
+                                    )!,
                             ),
                           ),
                         ),
@@ -1035,10 +1083,10 @@ class _ConstellationPathPainter extends CustomPainter {
     _paintStageNodes(canvas, points);
   }
 
-  /// 绘制双层柔和生态星云渐变底幕。
+  /// 绘制克制通透的双层生态微星云氛围光（0.12 alpha，确保底层手绘生态长卷清晰透现）。
   void _paintNebulaBackdrop(Canvas canvas, Size size) {
     final Rect full = Offset.zero & size;
-    final double glowAlpha = theme.isLight ? 0.16 : 0.24;
+    const double glowAlpha = 0.12;
 
     canvas.drawRect(
       full,
@@ -1060,21 +1108,21 @@ class _ConstellationPathPainter extends CustomPainter {
           center: const Alignment(0.68, 0.28),
           radius: 0.85,
           colors: <Color>[
-            biome.secondaryTint.withValues(alpha: glowAlpha * 0.9),
+            biome.secondaryTint.withValues(alpha: glowAlpha * 0.85),
             biome.secondaryTint.withValues(alpha: 0.0),
           ],
         ).createShader(full),
     );
   }
 
-  /// 根据幕次（1..4）绘制专属生态背景剪影（草甸竖琴丘陵 / 发条齿轮熔炉 / 深渊珊瑚风琴 / 星穹观星穹顶）。
+  /// 根据幕次（1..4）绘制超低透明度精细微纹剪影（让位于手绘生态风景画而不遮挡视线）。
   void _paintActBiomeSilhouettes(Canvas canvas, Size size) {
     final double w = size.width;
     final double h = size.height;
     final Color silhouetteFill =
-        biome.primaryTint.withValues(alpha: theme.isLight ? 0.11 : 0.14);
+        biome.primaryTint.withValues(alpha: theme.isLight ? 0.035 : 0.045);
     final Color silhouetteStroke =
-        biome.primaryTint.withValues(alpha: theme.isLight ? 0.24 : 0.28);
+        biome.primaryTint.withValues(alpha: theme.isLight ? 0.09 : 0.11);
 
     switch (actNumber) {
       case 1:

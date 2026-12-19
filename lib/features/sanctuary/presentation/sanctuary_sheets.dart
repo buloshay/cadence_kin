@@ -9,11 +9,263 @@ import '../../../design_system/design_system.dart';
 import '../domain/sanctuary_models.dart';
 import 'sanctuary_stage_widget.dart';
 
+/// 庇护所工坊条目宝石稀有度枚举（绿松石 Rare / 紫水晶 Epic / 璀璨金 Legendary）。
+enum _JeweledRarityTier {
+  /// 绿松石稀有级条目（基础料理、起始与一阶星图天赋、45-50 碎片纹章遗物）。
+  rare('Rare'),
+
+  /// 紫水晶史诗级条目（进阶料理、二阶分支天赋、60-70 碎片核心/羽饰遗物）。
+  epic('Epic'),
+
+  /// 璀璨金传说级条目（星光神馔、终极核心基石天赋、80+ 碎片冠冕遗物）。
+  legendary('Legendary');
+
+  /// 构造宝石稀有度枚举项。
+  const _JeweledRarityTier(this.label);
+
+  /// 面向玩家的英文稀有度名称。
+  final String label;
+}
+
+/// 磨砂玻璃工坊卡片的宝石稀有度视觉配色规格。
+@immutable
+class _JeweledRarityPalette {
+  /// 构造宝石稀有度配色规格。
+  const _JeweledRarityPalette({
+    required this.rim,
+    required this.glow,
+    required this.glassTop,
+    required this.glassBottom,
+    required this.badgeBg,
+    required this.badgeInk,
+  });
+
+  /// 宝石切面镶边主色。
+  final Color rim;
+
+  /// 外圈柔光宝石辉光色。
+  final Color glow;
+
+  /// 磨砂玻璃左上高光渐变起点色。
+  final Color glassTop;
+
+  /// 磨砂玻璃右下深邃渐变终点色。
+  final Color glassBottom;
+
+  /// 稀有度宝石胶囊底色。
+  final Color badgeBg;
+
+  /// 稀有度宝石胶囊文字色。
+  final Color badgeInk;
+
+  /// 按稀有度与当前深浅主题解析磨砂玻璃与宝石辉光边缘配色。
+  static _JeweledRarityPalette resolve(
+    _JeweledRarityTier tier, {
+    required bool isLight,
+    bool highlighted = false,
+  }) {
+    if (isLight) {
+      return switch (tier) {
+        _JeweledRarityTier.rare => _JeweledRarityPalette(
+            rim: const Color(0xFF0E8F7B),
+            glow: Color(highlighted ? 0x360E8F7B : 0x220E8F7B),
+            glassTop: const Color(0xECFFFFFF),
+            glassBottom: const Color(0xE2E6F7F3),
+            badgeBg: const Color(0xFFDDF5F0),
+            badgeInk: const Color(0xFF05453A),
+          ),
+        _JeweledRarityTier.epic => _JeweledRarityPalette(
+            rim: const Color(0xFF6B46C1),
+            glow: Color(highlighted ? 0x386B46C1 : 0x246B46C1),
+            glassTop: const Color(0xECFFFFFF),
+            glassBottom: const Color(0xE4EFEAFF),
+            badgeBg: const Color(0xFFECE6FF),
+            badgeInk: const Color(0xFF2D166B),
+          ),
+        _JeweledRarityTier.legendary => _JeweledRarityPalette(
+            rim: const Color(0xFFC87D0A),
+            glow: Color(highlighted ? 0x42D68B12 : 0x2AD68B12),
+            glassTop: const Color(0xF2FFFDF7),
+            glassBottom: const Color(0xE8FBF0D8),
+            badgeBg: const Color(0xFFFDF0CF),
+            badgeInk: const Color(0xFF5A3200),
+          ),
+      };
+    }
+
+    return switch (tier) {
+      _JeweledRarityTier.rare => _JeweledRarityPalette(
+          rim: const Color(0xFF39E5C8),
+          glow: Color(highlighted ? 0x5239E5C8 : 0x3039E5C8),
+          glassTop: const Color(0xB4102831),
+          glassBottom: const Color(0xCA0A1722),
+          badgeBg: const Color(0xD60E3137),
+          badgeInk: const Color(0xFFA8FFF0),
+        ),
+      _JeweledRarityTier.epic => _JeweledRarityPalette(
+          rim: const Color(0xFFB388FF),
+          glow: Color(highlighted ? 0x56B388FF : 0x34B388FF),
+          glassTop: const Color(0xB81E163B),
+          glassBottom: const Color(0xCE110E27),
+          badgeBg: const Color(0xD925194A),
+          badgeInk: const Color(0xFFE7DCFF),
+        ),
+      _JeweledRarityTier.legendary => _JeweledRarityPalette(
+          rim: const Color(0xFFFFCF5C),
+          glow: Color(highlighted ? 0x62FFBD38 : 0x3DFFBD38),
+          glassTop: const Color(0xBD2B1F0F),
+          glassBottom: const Color(0xD216121F),
+          badgeBg: const Color(0xDE3B270B),
+          badgeInk: const Color(0xFFFFEDB8),
+        ),
+    };
+  }
+
+  /// 生成统一磨砂玻璃与宝石辉光边框的 `BoxDecoration`。
+  BoxDecoration cardDecoration({
+    required double radius,
+    bool highlighted = false,
+  }) {
+    return BoxDecoration(
+      borderRadius: BorderRadius.circular(radius),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: <Color>[glassTop, glassBottom],
+      ),
+      border: Border.all(
+        color: rim.withValues(alpha: highlighted ? 0.96 : 0.72),
+        width: highlighted ? 1.75 : 1.15,
+      ),
+      boxShadow: <BoxShadow>[
+        BoxShadow(
+          color: glow,
+          blurRadius: highlighted ? 12.0 : 8.0,
+          spreadRadius: highlighted ? 0.5 : 0.0,
+          offset: const Offset(0.0, 2.0),
+        ),
+      ],
+    );
+  }
+}
+
+/// 紧凑宝石稀有度胶囊标签组件（显示绿松石 `Rare`、紫水晶 `Epic` 或璀璨金 `Legendary`）。
+class _JeweledRarityPill extends StatelessWidget {
+  /// 构造紧凑宝石稀有度胶囊标签。
+  const _JeweledRarityPill({
+    required this.tier,
+    required this.isLight,
+  });
+
+  /// 条目所属的宝石稀有度等级。
+  final _JeweledRarityTier tier;
+
+  /// 当前是否处于浅色主题模式。
+  final bool isLight;
+
+  @override
+  Widget build(BuildContext context) {
+    final KinThemeData theme = KinThemeScope.of(context);
+    final _JeweledRarityPalette pal = _JeweledRarityPalette.resolve(
+      tier,
+      isLight: isLight,
+    );
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: pal.badgeBg,
+        borderRadius: BorderRadius.circular(theme.surface.pillRadius),
+        border: Border.all(
+          color: pal.rim.withValues(alpha: 0.85),
+          width: 1.0,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 1.5),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            KinGlyphIcon(
+              glyph: KinIconGlyph.sparkle,
+              size: 9.5,
+              color: pal.rim,
+            ),
+            const SizedBox(width: 3.0),
+            Text(
+              tier.label,
+              style: theme.typography.caption.copyWith(
+                color: pal.badgeInk,
+                fontSize: 9.8,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.25,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 三大庇护所工坊顶栏共享的当前聚焦灵宠 `KinSpriteAvatar` 宝石微缩徽章。
+class _WorkshopCompanionHeaderBadge extends StatelessWidget {
+  /// 构造工坊顶栏灵宠精灵头像徽章。
+  const _WorkshopCompanionHeaderBadge({
+    required this.companion,
+  });
+
+  /// 当前工坊聚焦服务的音律灵宠状态。
+  final KinCompanionState companion;
+
+  @override
+  Widget build(BuildContext context) {
+    final KinThemeData theme = KinThemeScope.of(context);
+    final Color stemColor =
+        SanctuaryVisualBridge.stemAuraColor(companion.species, theme);
+
+    return SizedBox(
+      width: 32.0,
+      height: 32.0,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: theme.colors.surfaceElevated.withValues(
+            alpha: theme.isLight ? 0.85 : 0.72,
+          ),
+          border: Border.all(
+            color: stemColor.withValues(alpha: 0.85),
+            width: 1.2,
+          ),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: stemColor.withValues(alpha: theme.isLight ? 0.20 : 0.34),
+              blurRadius: 6.0,
+            ),
+          ],
+        ),
+        child: Center(
+          child: KinSpriteAvatar(
+            species: SanctuaryVisualBridge.toVisualSpecies(companion.species),
+            size: 27.0,
+            tierIndex:
+                SanctuaryVisualBridge.toTierIndex(companion.evolutionTier),
+            mood: SanctuaryVisualBridge.toVisualMood(companion.mood),
+            stemGlow: companion.unlocked ? 0.35 : 0.0,
+            accentColor: stemColor,
+            dimmed: !companion.unlocked,
+            showEvolutionHalo: false,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// 料理烘焙与投喂厨房面板组件。
 ///
-/// 【职责说明】展示四种基础食材库存、温室一键采收及六种招牌料理的配方烘焙与投喂按钮，并高亮标注当前灵宠的最爱料理（+35% XP & Happiness）。
+/// 【职责说明】展示四种基础食材库存、带 `KinSpriteAvatar` 伙伴徽章的温室一键采收栏，以及镶嵌绿松石/紫水晶/璀璨金宝石辉光边的六种磨砂玻璃料理烘焙与投喂卡片，并高亮标注最爱料理（+35% XP & Happiness）。
 /// 【设计模式】无状态受控面板组件（Controlled Panel Widget）。
-/// 【设计原则】单一职责原则（SRP）与无障碍触控原则（全部交互按钮 >= 48dp）。
+/// 【设计原则】单一职责原则（SRP）与无障碍触控原则（全部交互按钮 >= 48dp 且零纵向溢出）。
 class SanctuaryTreatBakeryPanel extends StatelessWidget {
   /// 创建料理烘焙与投喂厨房面板。
   const SanctuaryTreatBakeryPanel({
@@ -40,11 +292,25 @@ class SanctuaryTreatBakeryPanel extends StatelessWidget {
   /// 料理滚动列表的最大约束高度（防止小屏半屏抽屉纵向溢出）。
   final double maxListHeight;
 
+  /// 根据料理基础经验档位映射对应的宝石稀有度等级。
+  static _JeweledRarityTier _rarityForTreat(TreatDefinition treat) {
+    if (treat.xpGain >= 150) {
+      return _JeweledRarityTier.legendary;
+    }
+    if (treat.xpGain >= 95) {
+      return _JeweledRarityTier.epic;
+    }
+    return _JeweledRarityTier.rare;
+  }
+
   @override
   Widget build(BuildContext context) {
     final KinThemeData theme = KinThemeScope.of(context);
     final KinCompanionState companion = sanctuaryState.selectedCompanion;
     final bool canHarvest = sanctuaryState.resonanceShards >= 20;
+    final Color fadeColor = theme.isLight
+        ? const Color(0xECF7F2E7)
+        : const Color(0xEC0D1528);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -66,6 +332,8 @@ class SanctuaryTreatBakeryPanel extends StatelessWidget {
         SizedBox(height: theme.spacing.xs),
         Row(
           children: <Widget>[
+            _WorkshopCompanionHeaderBadge(companion: companion),
+            const SizedBox(width: 8.0),
             Expanded(
               child: Text(
                 'Target: ${companion.customName} (Likes ${SanctuaryCatalog.findTreat(companion.favoriteTreatId)?.name ?? companion.favoriteTreatId})',
@@ -117,8 +385,8 @@ class SanctuaryTreatBakeryPanel extends StatelessWidget {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: <Color>[
-                          theme.colors.surfaceElevated.withValues(alpha: 0.0),
-                          theme.colors.surfaceElevated.withValues(alpha: 0.92),
+                          fadeColor.withValues(alpha: 0.0),
+                          fadeColor,
                         ],
                       ),
                     ),
@@ -132,7 +400,7 @@ class SanctuaryTreatBakeryPanel extends StatelessWidget {
     );
   }
 
-  /// 构建单道料理的配方、最爱星标徽章、烘焙与投喂操作卡。
+  /// 构建单道料理的磨砂玻璃宝石辉光边配方卡、最爱星标徽章与烘焙/投喂操作行。
   Widget _buildTreatRow(
     KinThemeData theme,
     KinCompanionState companion,
@@ -144,6 +412,12 @@ class SanctuaryTreatBakeryPanel extends StatelessWidget {
     final bool canFeed = companion.unlocked && stock > 0;
     final int xp = treat.resolveXpGain(isFavorite: isFavorite);
     final int happy = treat.resolveHappinessGain(isFavorite: isFavorite);
+    final _JeweledRarityTier rarity = _rarityForTreat(treat);
+    final _JeweledRarityPalette pal = _JeweledRarityPalette.resolve(
+      isFavorite ? _JeweledRarityTier.legendary : rarity,
+      isLight: theme.isLight,
+      highlighted: isFavorite,
+    );
 
     final String recipeSummary = treat.recipe.entries
         .map(
@@ -153,15 +427,9 @@ class SanctuaryTreatBakeryPanel extends StatelessWidget {
         .join(' + ');
 
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.colors.surface,
-        borderRadius: BorderRadius.circular(theme.surface.controlRadius),
-        border: Border.all(
-          color: isFavorite ? theme.colors.primary : theme.colors.borderSubtle,
-          width: isFavorite
-              ? theme.surface.strongStrokeWidth
-              : theme.surface.strokeWidth,
-        ),
+      decoration: pal.cardDecoration(
+        radius: theme.surface.controlRadius,
+        highlighted: isFavorite,
       ),
       child: Padding(
         padding: EdgeInsets.all(theme.spacing.xs),
@@ -178,16 +446,9 @@ class SanctuaryTreatBakeryPanel extends StatelessWidget {
                     style: theme.typography.title.copyWith(fontSize: 15.0),
                   ),
                 ),
-                if (isFavorite) ...<Widget>[
-                  KinBadge(
-                    key: ValueKey<String>('sanctuary_fav_badge_${treat.id}'),
-                    label: 'FAVORITE +35%',
-                    icon: KinIconGlyph.sparkle,
-                    tone: KinBadgeTone.primary,
-                    compact: true,
-                  ),
-                  const SizedBox(width: 6.0),
-                ],
+                const SizedBox(width: 6.0),
+                _JeweledRarityPill(tier: rarity, isLight: theme.isLight),
+                const SizedBox(width: 5.0),
                 KinBadge(
                   label: 'Stock: $stock',
                   tone: stock > 0 ? KinBadgeTone.accent : KinBadgeTone.neutral,
@@ -195,6 +456,19 @@ class SanctuaryTreatBakeryPanel extends StatelessWidget {
                 ),
               ],
             ),
+            if (isFavorite) ...<Widget>[
+              const SizedBox(height: 4.0),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: KinBadge(
+                  key: ValueKey<String>('sanctuary_fav_badge_${treat.id}'),
+                  label: 'FAVORITE +35%',
+                  icon: KinIconGlyph.sparkle,
+                  tone: KinBadgeTone.primary,
+                  compact: true,
+                ),
+              ),
+            ],
             const SizedBox(height: 3.0),
             Text(
               '+$xp XP · +$happy Happiness · Recipe: $recipeSummary',
@@ -239,7 +513,7 @@ class SanctuaryTreatBakeryPanel extends StatelessWidget {
 
 /// 六节点分支星图天赋树面板组件。
 ///
-/// 【职责说明】使用 `CustomPainter` 绘制双分支加终极节点的有向星图连线，并提供零重叠 >=48x48dp 星图节点点击检视与可撤销激活按钮。
+/// 【职责说明】以带 `KinSpriteAvatar` 精灵徽章的磨砂玻璃观星台与绿松石/紫水晶/璀璨金宝石辉光边检视卡承载双分支加终极基石节点的有向星图，提供零重叠 >=48x48dp 星图节点点击检视与可撤销激活按钮。
 /// 【设计模式】状态化检视面板组件（Stateful Inspector Panel）与自定义绘制委托。
 /// 【设计原则】单一职责原则（SRP）与迪米特法则（LoD），严格基于 `TraitNodeDefinition` 拓扑绘制星图。
 class SanctuaryTraitConstellationPanel extends StatefulWidget {
@@ -273,6 +547,17 @@ class _SanctuaryTraitConstellationPanelState
   /// 当前正在检视详情的星图节点 ID。
   String? _inspectedTraitId;
 
+  /// 按天赋节点层级与碎片成本推导宝石稀有度（Origin/一阶 Rare，二阶 Epic，终极基石 Legendary）。
+  static _JeweledRarityTier _rarityForNode(TraitNodeDefinition node) {
+    if (node.isKeystone) {
+      return _JeweledRarityTier.legendary;
+    }
+    if (node.shardCost >= 75) {
+      return _JeweledRarityTier.epic;
+    }
+    return _JeweledRarityTier.rare;
+  }
+
   @override
   Widget build(BuildContext context) {
     final KinThemeData theme = KinThemeScope.of(context);
@@ -290,14 +575,27 @@ class _SanctuaryTraitConstellationPanelState
 
     final bool isUnlocked = companion.unlockedTraitIds.contains(activeNode.id);
     final bool canUnlock = widget.canUnlockTrait(activeNode.id);
+    final _JeweledRarityTier activeRarity = _rarityForNode(activeNode);
+    final _JeweledRarityPalette activePalette = _JeweledRarityPalette.resolve(
+      activeRarity,
+      isLight: theme.isLight,
+      highlighted: isUnlocked || activeNode.isKeystone,
+    );
+    final _JeweledRarityPalette observatoryPalette =
+        _JeweledRarityPalette.resolve(
+      activeRarity,
+      isLight: theme.isLight,
+      highlighted: false,
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
+            _WorkshopCompanionHeaderBadge(companion: companion),
+            const SizedBox(width: 8.0),
             Expanded(
               child: Text(
                 '${companion.customName} Constellation (${companion.unlockedTraitIds.length}/${nodes.length})',
@@ -306,6 +604,7 @@ class _SanctuaryTraitConstellationPanelState
                 style: theme.typography.label,
               ),
             ),
+            const SizedBox(width: 6.0),
             KinBadge(
               label: '${widget.sanctuaryState.resonanceShards} Shards',
               icon: KinIconGlyph.sparkle,
@@ -318,13 +617,8 @@ class _SanctuaryTraitConstellationPanelState
         SizedBox(
           height: constellationCanvasHeight,
           child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: theme.colors.surface,
-              borderRadius: BorderRadius.circular(theme.surface.cardRadius),
-              border: Border.all(
-                color: theme.colors.borderSubtle,
-                width: theme.surface.strokeWidth,
-              ),
+            decoration: observatoryPalette.cardDecoration(
+              radius: theme.surface.cardRadius,
             ),
             child: LayoutBuilder(
               builder: (BuildContext context, BoxConstraints constraints) {
@@ -343,6 +637,7 @@ class _SanctuaryTraitConstellationPanelState
                           activeColor: theme.colors.primary,
                           readyColor: theme.colors.accent,
                           lockedColor: theme.colors.borderStrong,
+                          isLight: theme.isLight,
                         ),
                       ),
                     ),
@@ -364,13 +659,9 @@ class _SanctuaryTraitConstellationPanelState
         ),
         SizedBox(height: theme.spacing.xs),
         DecoratedBox(
-          decoration: BoxDecoration(
-            color: theme.colors.surface,
-            borderRadius: BorderRadius.circular(theme.surface.controlRadius),
-            border: Border.all(
-              color: theme.colors.borderStrong,
-              width: theme.surface.strokeWidth,
-            ),
+          decoration: activePalette.cardDecoration(
+            radius: theme.surface.controlRadius,
+            highlighted: true,
           ),
           child: Padding(
             padding: EdgeInsets.all(theme.spacing.xs),
@@ -387,6 +678,12 @@ class _SanctuaryTraitConstellationPanelState
                         style: theme.typography.title,
                       ),
                     ),
+                    const SizedBox(width: 6.0),
+                    _JeweledRarityPill(
+                      tier: activeRarity,
+                      isLight: theme.isLight,
+                    ),
+                    const SizedBox(width: 5.0),
                     KinBadge(
                       label: activeNode.branchName,
                       tone: activeNode.isKeystone
@@ -428,7 +725,7 @@ class _SanctuaryTraitConstellationPanelState
     );
   }
 
-  /// 构建星图画布上单个 >=48x48dp 且互不重叠的可点击星座节点。
+  /// 构建星图画布上单个 >=48x48dp 且互不重叠的可点击宝石星座节点。
   Widget _buildConstellationNodeButton({
     required KinThemeData theme,
     required TraitNodeDefinition node,
@@ -444,15 +741,22 @@ class _SanctuaryTraitConstellationPanelState
     final double cy = (node.normalizedY * canvasHeight)
         .clamp(touchSize * 0.5 + 1.0, canvasHeight - touchSize * 0.5 - 1.0);
 
+    final _JeweledRarityTier rarity = _rarityForNode(node);
+    final _JeweledRarityPalette jewel = _JeweledRarityPalette.resolve(
+      rarity,
+      isLight: theme.isLight,
+      highlighted: inspected || unlocked,
+    );
+
     final Color fill = unlocked
-        ? theme.colors.primary
-        : (unlockable ? theme.colors.surfaceElevated : theme.colors.surface);
+        ? jewel.rim
+        : (unlockable ? jewel.badgeBg : jewel.glassBottom);
     final Color fg = unlocked
-        ? theme.colors.onPrimary
-        : (unlockable ? theme.colors.accent : theme.colors.inkMuted);
+        ? (theme.isLight ? const Color(0xFFFFFFFF) : const Color(0xFF0A1020))
+        : (unlockable ? jewel.rim : theme.colors.inkMuted);
     final Color ring = inspected
-        ? theme.colors.accent
-        : (unlocked ? theme.colors.primary : theme.colors.borderStrong);
+        ? theme.colors.primary
+        : (unlocked || unlockable ? jewel.rim : theme.colors.borderStrong);
 
     return Positioned(
       left: cx - touchSize * 0.5,
@@ -477,8 +781,16 @@ class _SanctuaryTraitConstellationPanelState
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: ring,
-                    width: inspected ? 2.4 : 1.5,
+                    width: inspected ? 2.4 : 1.6,
                   ),
+                  boxShadow: <BoxShadow>[
+                    if (inspected || unlocked || unlockable)
+                      BoxShadow(
+                        color: jewel.glow,
+                        blurRadius: inspected ? 10.0 : 6.5,
+                        spreadRadius: inspected ? 0.8 : 0.2,
+                      ),
+                  ],
                 ),
                 child: Center(
                   child: KinGlyphIcon(
@@ -500,7 +812,7 @@ class _SanctuaryTraitConstellationPanelState
   }
 }
 
-/// 分支天赋树星图连线绘制器。
+/// 分支天赋树观星台星环与有向星轨连线绘制器。
 class _TraitConstellationGraphPainter extends CustomPainter {
   /// 构造分支天赋树星图连线绘制器。
   const _TraitConstellationGraphPainter({
@@ -509,6 +821,7 @@ class _TraitConstellationGraphPainter extends CustomPainter {
     required this.activeColor,
     required this.readyColor,
     required this.lockedColor,
+    required this.isLight,
   });
 
   /// 当前种族的 6 个天赋节点列表。
@@ -526,6 +839,9 @@ class _TraitConstellationGraphPainter extends CustomPainter {
   /// 尚未到达的暗色星轨连线颜色。
   final Color lockedColor;
 
+  /// 当前是否为浅色极性模式。
+  final bool isLight;
+
   /// 将天赋节点的归一化坐标映射为画布像素坐标（与节点按钮中心严格对齐）。
   Offset _pointFor(TraitNodeDefinition node, Size size) {
     return Offset(
@@ -539,6 +855,17 @@ class _TraitConstellationGraphPainter extends CustomPainter {
     if (size.isEmpty) {
       return;
     }
+
+    // 轻量星盘同心轨道环，烘托透景玻璃观星仪氛围
+    final Offset center = Offset(size.width * 0.5, size.height * 0.5);
+    final double baseR = math.min(size.width, size.height) * 0.36;
+    final Paint orbitPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.85
+      ..color = activeColor.withValues(alpha: isLight ? 0.16 : 0.14);
+    canvas.drawCircle(center, baseR, orbitPaint);
+    canvas.drawCircle(center, baseR * 1.48, orbitPaint);
+
     final Map<String, TraitNodeDefinition> byId = <String, TraitNodeDefinition>{
       for (final TraitNodeDefinition n in nodes) n.id: n,
     };
@@ -559,6 +886,18 @@ class _TraitConstellationGraphPainter extends CustomPainter {
             : (sourceUnlocked ? readyColor : lockedColor);
         final double width = (sourceUnlocked && targetUnlocked) ? 2.6 : 1.5;
 
+        if (sourceUnlocked) {
+          canvas.drawLine(
+            pSource,
+            pTarget,
+            Paint()
+              ..color = lineColor.withValues(alpha: 0.28)
+              ..strokeWidth = width + 3.0
+              ..strokeCap = StrokeCap.round
+              ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 3.0),
+          );
+        }
+
         canvas.drawLine(
           pSource,
           pTarget,
@@ -577,7 +916,8 @@ class _TraitConstellationGraphPainter extends CustomPainter {
         !setEquals(oldDelegate.unlockedIds, unlockedIds) ||
         oldDelegate.activeColor != activeColor ||
         oldDelegate.readyColor != readyColor ||
-        oldDelegate.lockedColor != lockedColor;
+        oldDelegate.lockedColor != lockedColor ||
+        oldDelegate.isLight != isLight;
   }
 }
 
@@ -861,7 +1201,12 @@ class RelicEmblemPainter extends CustomPainter {
     } else if (slotTitle == 'Core') {
       final Path arch = Path()
         ..moveTo(c.dx - u * 0.64, c.dy + u * 0.46)
-        ..quadraticBezierTo(c.dx, c.dy - u * 0.72, c.dx + u * 0.64, c.dy + u * 0.46);
+        ..quadraticBezierTo(
+          c.dx,
+          c.dy - u * 0.72,
+          c.dx + u * 0.64,
+          c.dy + u * 0.46,
+        );
       canvas.drawPath(
         arch,
         Paint()
@@ -881,7 +1226,6 @@ class RelicEmblemPainter extends CustomPainter {
         );
       }
     } else {
-      // 竖琴日耀水晶拨片 / 羽翼徽章
       final Path pick = Path()
         ..moveTo(c.dx, c.dy + u * 0.74)
         ..cubicTo(
@@ -943,7 +1287,6 @@ class RelicEmblemPainter extends CustomPainter {
     );
 
     if (slotTitle == 'Crest') {
-      // 黑曜熔铁鼓槌与火星弧
       canvas.drawLine(
         Offset(c.dx - u * 0.48, c.dy + u * 0.56),
         Offset(c.dx + u * 0.24, c.dy - u * 0.18),
@@ -968,7 +1311,6 @@ class RelicEmblemPainter extends CustomPainter {
       );
       canvas.restore();
     } else {
-      // 熔金鼓面震环 / 雷铸颈环
       canvas.drawCircle(
         c,
         u * 0.58,
@@ -1044,7 +1386,6 @@ class RelicEmblemPainter extends CustomPainter {
     canvas.restore();
 
     if (slotTitle == 'Core') {
-      // 星穹共鸣钟琴
       final Path bell = Path()
         ..moveTo(c.dx - u * 0.52, c.dy + u * 0.36)
         ..quadraticBezierTo(
@@ -1067,7 +1408,6 @@ class RelicEmblemPainter extends CustomPainter {
         Paint()..color = rim,
       );
     } else {
-      // 棱镜四芒星与星盘指针
       final Path star = Path()
         ..moveTo(c.dx, c.dy - u * 0.78)
         ..lineTo(c.dx + u * 0.24, c.dy - u * 0.24)
@@ -1096,7 +1436,7 @@ class RelicEmblemPainter extends CustomPainter {
 
 /// 十六枚元素遗物插画锻造与三槽视觉镶嵌面板组件。
 ///
-/// 【职责说明】展示当前灵宠带插画徽章的 3 枚视觉镶嵌槽卡（Crest / Core / Crown）、元素着色紧凑自动换行的共鸣词条胶囊，以及零截断省略号、底部柔光渐隐的 16 枚元素遗物锻造卡片列表。
+/// 【职责说明】展示带 `KinSpriteAvatar` 精灵徽章的镶嵌总览顶栏、3 枚磨砂玻璃宝石辉光边视觉镶嵌槽卡（Crest / Core / Crown）、元素着色共鸣胶囊，以及镶嵌绿松石/紫水晶/璀璨金稀有度辉光边的 16 枚元素遗物锻造卡片列表。
 /// 【设计模式】状态化筛选面板组件（Stateful Filterable Panel）结合 `RelicEmblemPainter` 矢量徽章。
 /// 【设计原则】单一职责原则（SRP）与开闭原则（OCP），彻底消除表格感与省略号截断，保持 >=48dp 无障碍触控热区。
 class SanctuaryRelicForgePanel extends StatefulWidget {
@@ -1141,6 +1481,17 @@ class _SanctuaryRelicForgePanelState extends State<SanctuaryRelicForgePanel> {
   /// 当前选中的元素套装页签索引（0 Solar / 1 Ember / 2 Tide / 3 Astral）。
   int _selectedElementIndex = 0;
 
+  /// 按遗物锻造碎片成本推导对应的宝石稀有度（45-50 Rare，60-70 Epic，80+ Legendary）。
+  static _JeweledRarityTier _rarityForCost(int forgeCostShards) {
+    if (forgeCostShards >= 80) {
+      return _JeweledRarityTier.legendary;
+    }
+    if (forgeCostShards >= 60) {
+      return _JeweledRarityTier.epic;
+    }
+    return _JeweledRarityTier.rare;
+  }
+
   @override
   Widget build(BuildContext context) {
     final KinThemeData theme = KinThemeScope.of(context);
@@ -1153,6 +1504,9 @@ class _SanctuaryRelicForgePanelState extends State<SanctuaryRelicForgePanel> {
         SanctuaryCatalog.relicsForElement(currentElement);
     final List<_FormattedSynergyChip> synergyChips =
         _collectCompactSynergyChips(companion, bonus);
+    final Color fadeColor = theme.isLight
+        ? const Color(0xECF7F2E7)
+        : const Color(0xEC0D1528);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1160,6 +1514,8 @@ class _SanctuaryRelicForgePanelState extends State<SanctuaryRelicForgePanel> {
       children: <Widget>[
         Row(
           children: <Widget>[
+            _WorkshopCompanionHeaderBadge(companion: companion),
+            const SizedBox(width: 8.0),
             Expanded(
               child: Text(
                 '${companion.customName} Sockets (${companion.equippedRelicIds.length}/${SanctuaryCatalog.maxRelicSlotsPerKin}) · Fav ${companion.favoriteRelicElement.displayName}',
@@ -1242,8 +1598,8 @@ class _SanctuaryRelicForgePanelState extends State<SanctuaryRelicForgePanel> {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: <Color>[
-                          theme.colors.surfaceElevated.withValues(alpha: 0.0),
-                          theme.colors.surfaceElevated.withValues(alpha: 0.95),
+                          fadeColor.withValues(alpha: 0.0),
+                          fadeColor,
                         ],
                       ),
                     ),
@@ -1319,7 +1675,7 @@ class _SanctuaryRelicForgePanelState extends State<SanctuaryRelicForgePanel> {
     };
   }
 
-  /// 构建单个带元素色彩编码与完整换行的紧凑套装共鸣胶囊（替代冗长绿条堆叠）。
+  /// 构建单个带元素色彩编码与完整换行的紧凑套装共鸣胶囊。
   Widget _buildElementSynergyChip(
     KinThemeData theme,
     _FormattedSynergyChip chip,
@@ -1337,7 +1693,7 @@ class _SanctuaryRelicForgePanelState extends State<SanctuaryRelicForgePanel> {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: pal.chipBg,
+        color: pal.chipBg.withValues(alpha: theme.isLight ? 0.92 : 0.84),
         borderRadius: BorderRadius.circular(theme.surface.controlRadius - 3.0),
         border: Border.all(
           color: pal.primary,
@@ -1373,7 +1729,7 @@ class _SanctuaryRelicForgePanelState extends State<SanctuaryRelicForgePanel> {
     );
   }
 
-  /// 构建带插画遗物纹章徽标的视觉镶嵌槽位卡（Crest / Core / Crown，满足 >=48dp 点击卸下热区）。
+  /// 构建带插画遗物纹章徽标与磨砂玻璃宝石辉光边的视觉镶嵌槽位卡（Crest / Core / Crown，满足 >=48dp 点击卸下热区）。
   Widget _buildVisualSocketCard(
     KinThemeData theme,
     KinCompanionState companion,
@@ -1384,14 +1740,25 @@ class _SanctuaryRelicForgePanelState extends State<SanctuaryRelicForgePanel> {
     final bool occupied = slotIndex < companion.equippedRelicIds.length;
 
     if (!occupied) {
+      final Color emptyGlassTop = theme.isLight
+          ? const Color(0xCCFFFFFF)
+          : const Color(0x78111B33);
+      final Color emptyGlassBottom = theme.isLight
+          ? const Color(0xB8EFE9DA)
+          : const Color(0x960A1122);
+
       return ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 74.0, minWidth: 48.0),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: theme.colors.surface,
             borderRadius: BorderRadius.circular(theme.surface.controlRadius),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: <Color>[emptyGlassTop, emptyGlassBottom],
+            ),
             border: Border.all(
-              color: theme.colors.borderSubtle,
+              color: theme.colors.borderStrong.withValues(alpha: 0.55),
               width: theme.surface.strokeWidth,
             ),
           ),
@@ -1443,13 +1810,13 @@ class _SanctuaryRelicForgePanelState extends State<SanctuaryRelicForgePanel> {
     final RelicDefinition? def = SanctuaryCatalog.findRelic(relicId);
     final RelicElement elem = def?.element ?? companion.favoriteRelicElement;
     final String roleLabel = def?.slotTitle ?? fallbackRole;
-    final ({
-      Color primary,
-      Color enamel,
-      Color rim,
-      Color chipBg,
-      Color chipInk,
-    }) pal = RelicEmblemPainter.paletteFor(elem, isLight: theme.isLight);
+    final int cost = def?.forgeCostShards ?? 60;
+    final _JeweledRarityTier rarity = _rarityForCost(cost);
+    final _JeweledRarityPalette jewel = _JeweledRarityPalette.resolve(
+      rarity,
+      isLight: theme.isLight,
+      highlighted: true,
+    );
 
     return Semantics(
       button: true,
@@ -1461,13 +1828,9 @@ class _SanctuaryRelicForgePanelState extends State<SanctuaryRelicForgePanel> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 74.0, minWidth: 48.0),
           child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: pal.chipBg,
-              borderRadius: BorderRadius.circular(theme.surface.controlRadius),
-              border: Border.all(
-                color: pal.primary,
-                width: 1.5,
-              ),
+            decoration: jewel.cardDecoration(
+              radius: theme.surface.controlRadius,
+              highlighted: true,
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(
@@ -1482,7 +1845,7 @@ class _SanctuaryRelicForgePanelState extends State<SanctuaryRelicForgePanel> {
                     softWrap: true,
                     textAlign: TextAlign.center,
                     style: theme.typography.caption.copyWith(
-                      color: pal.chipInk,
+                      color: jewel.badgeInk,
                       fontSize: 10.2,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.45,
@@ -1496,7 +1859,7 @@ class _SanctuaryRelicForgePanelState extends State<SanctuaryRelicForgePanel> {
                       painter: RelicEmblemPainter(
                         element: elem,
                         slotTitle: roleLabel,
-                        rarityCost: def?.forgeCostShards ?? 60,
+                        rarityCost: cost,
                         isLight: theme.isLight,
                         isEquipped: true,
                       ),
@@ -1504,14 +1867,14 @@ class _SanctuaryRelicForgePanelState extends State<SanctuaryRelicForgePanel> {
                   ),
                   const SizedBox(height: 2.0),
                   Text(
-                    elem.displayName,
+                    '${elem.displayName} · ${rarity.label}',
                     softWrap: true,
                     textAlign: TextAlign.center,
                     style: theme.typography.caption.copyWith(
-                      color: pal.chipInk,
-                      fontSize: 10.2,
+                      color: jewel.badgeInk,
+                      fontSize: 9.8,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: 0.2,
+                      letterSpacing: 0.15,
                     ),
                   ),
                 ],
@@ -1523,7 +1886,7 @@ class _SanctuaryRelicForgePanelState extends State<SanctuaryRelicForgePanel> {
     );
   }
 
-  /// 构建带 `RelicEmblemPainter` 插画纹章、零省略号完整换行标题与词条的元素遗物卡片。
+  /// 构建带 `RelicEmblemPainter` 插画纹章、宝石稀有度辉光玻璃边与零省略号完整词条的元素遗物卡片。
   Widget _buildIllustratedRelicCard(
     KinThemeData theme,
     KinCompanionState companion,
@@ -1537,6 +1900,13 @@ class _SanctuaryRelicForgePanelState extends State<SanctuaryRelicForgePanel> {
     final bool canForge = !isForged &&
         widget.sanctuaryState.resonanceShards >= relic.forgeCostShards;
     final bool canEquip = isForged && companion.unlocked && !equippedHere;
+
+    final _JeweledRarityTier rarity = _rarityForCost(relic.forgeCostShards);
+    final _JeweledRarityPalette jewel = _JeweledRarityPalette.resolve(
+      rarity,
+      isLight: theme.isLight,
+      highlighted: equippedHere,
+    );
     final ({
       Color primary,
       Color enamel,
@@ -1549,15 +1919,9 @@ class _SanctuaryRelicForgePanelState extends State<SanctuaryRelicForgePanel> {
     );
 
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: equippedHere ? pal.chipBg : theme.colors.surface,
-        borderRadius: BorderRadius.circular(theme.surface.controlRadius),
-        border: Border.all(
-          color: equippedHere ? pal.primary : theme.colors.borderSubtle,
-          width: equippedHere
-              ? theme.surface.strongStrokeWidth
-              : theme.surface.strokeWidth,
-        ),
+      decoration: jewel.cardDecoration(
+        radius: theme.surface.controlRadius,
+        highlighted: equippedHere,
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 7.0),
@@ -1598,6 +1962,7 @@ class _SanctuaryRelicForgePanelState extends State<SanctuaryRelicForgePanel> {
                     runSpacing: 3.0,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: <Widget>[
+                      _JeweledRarityPill(tier: rarity, isLight: theme.isLight),
                       _buildMiniMetaTag(
                         theme: theme,
                         label: relic.slotTitle,
@@ -1721,7 +2086,7 @@ class _FormattedSynergyChip {
 
 /// 零 Material 依赖的灵宠重命名表单组件。
 ///
-/// 【职责说明】基于纯 `EditableText`（>=48dp 热区与选区高亮）与音律预设词条提供灵宠英文改名输入，提交后触发支持 Undo/Redo 的 `RenameKinCommand`。
+/// 【职责说明】基于纯 `EditableText`（>=48dp 磨砂金边输入热区与选区高亮）与音律预设词条提供灵宠英文改名输入，提交后触发支持 Undo/Redo 的 `RenameKinCommand`。
 /// 【设计模式】状态化表单组件（Stateful Form Widget）。
 /// 【设计原则】单一职责原则（SRP），严格规避 `material.dart` `TextField` 依赖。
 class SanctuaryRenameDialogContent extends StatefulWidget {
@@ -1780,6 +2145,11 @@ class _SanctuaryRenameDialogContentState
   @override
   Widget build(BuildContext context) {
     final KinThemeData theme = KinThemeScope.of(context);
+    final _JeweledRarityPalette goldGlass = _JeweledRarityPalette.resolve(
+      _JeweledRarityTier.legendary,
+      isLight: theme.isLight,
+      highlighted: true,
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1793,14 +2163,9 @@ class _SanctuaryRenameDialogContentState
               minHeight: theme.spacing.minTouchTarget,
             ),
             child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: theme.colors.surface,
-                borderRadius:
-                    BorderRadius.circular(theme.surface.controlRadius),
-                border: Border.all(
-                  color: theme.colors.primary,
-                  width: theme.surface.strongStrokeWidth,
-                ),
+              decoration: goldGlass.cardDecoration(
+                radius: theme.surface.controlRadius,
+                highlighted: true,
               ),
               child: Padding(
                 padding: EdgeInsets.symmetric(
@@ -1858,9 +2223,9 @@ class _SanctuaryRenameDialogContentState
 
 /// 三阶进化庆典仪式全屏动画浮层组件（Lv 10 Resonant / Lv 20 Ascended）。
 ///
-/// 【职责说明】在灵宠跨越 10 级或 20 级进化里程碑时渲染旋转星环、进化前后形态对比及新解锁加成横幅。
-/// 【设计模式】装饰浮层组件（Ceremony Overlay Widget）结合 `CustomPainter` 星芒光环。
-/// 【设计原则】单一职责原则（SRP），通过纯数学矢量呈现高规格成长升华庆典。
+/// 【职责说明】在灵宠跨越 10 级或 20 级进化里程碑时，渲染全屏金色礼赞射线、环绕径向星芒光轮、168dp 大尺寸高光 `KinSpriteAvatar` 升华立绘、阶级演进胶囊及新解锁加成横幅。
+/// 【设计模式】装饰浮层组件（Ceremony Overlay Widget）结合 `KinSpriteAvatar` 与双层星芒 `CustomPainter`。
+/// 【设计原则】单一职责原则（SRP），通过高精精灵立绘与纯数学庆典星环呈现高规格成长升华仪式。
 class SanctuaryEvolutionCeremonyOverlay extends StatelessWidget {
   /// 创建三阶进化庆典全屏浮层。
   const SanctuaryEvolutionCeremonyOverlay({
@@ -1888,6 +2253,13 @@ class SanctuaryEvolutionCeremonyOverlay extends StatelessWidget {
     final KinThemeData theme = KinThemeScope.of(context);
     final KinVisualSpecies visualSpecies =
         SanctuaryVisualBridge.toVisualSpecies(ceremony.species);
+    final Color stemColor =
+        SanctuaryVisualBridge.stemAuraColor(ceremony.species, theme);
+    final _JeweledRarityPalette goldPalette = _JeweledRarityPalette.resolve(
+      _JeweledRarityTier.legendary,
+      isLight: theme.isLight,
+      highlighted: true,
+    );
 
     return Stack(
       key: const ValueKey<String>('sanctuary_evolution_ceremony'),
@@ -1900,7 +2272,7 @@ class SanctuaryEvolutionCeremonyOverlay extends StatelessWidget {
             child: CustomPaint(
               painter: _CeremonyStarburstPainter(
                 primaryColor: theme.colors.primary,
-                accentColor: theme.colors.accent,
+                accentColor: stemColor,
                 time: elapsedTimeSec,
                 beatPhase: beatPhase,
               ),
@@ -1913,10 +2285,10 @@ class SanctuaryEvolutionCeremonyOverlay extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440.0),
               child: KinCard(
+                translucent: true,
                 elevated: true,
                 decorators: <IKinSurfaceDecorator>[
                   BeatGlowDecorator(beatPhase: beatPhase, intensity: 1.3),
-                  HardBevelDecorator(borderColor: theme.colors.primary),
                 ],
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -1926,88 +2298,92 @@ class SanctuaryEvolutionCeremonyOverlay extends StatelessWidget {
                       icon: KinIconGlyph.sparkle,
                       tone: KinBadgeTone.primary,
                     ),
-                    SizedBox(height: theme.spacing.sm),
+                    SizedBox(height: theme.spacing.xs),
                     Text(
                       ceremony.headline,
                       textAlign: TextAlign.center,
                       style: theme.typography.headline,
                     ),
-                    SizedBox(height: theme.spacing.sm),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        Expanded(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              SizedBox(
-                                width: 88.0,
-                                height: 88.0,
-                                child: CustomPaint(
-                                  painter: KinCreaturePainter(
-                                    species: visualSpecies,
-                                    evolutionTier:
-                                        SanctuaryVisualBridge.toTierIndex(
-                                      ceremony.fromTier,
-                                    ),
-                                    beatPhase: beatPhase,
-                                    time: elapsedTimeSec,
-                                    isLight: theme.isLight,
-                                  ),
+                    const SizedBox(height: 6.0),
+                    SizedBox(
+                      width: 212.0,
+                      height: 196.0,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: <Widget>[
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: CustomPaint(
+                                painter: _CeremonyCompanionCrownPainter(
+                                  goldColor: goldPalette.rim,
+                                  speciesColor: stemColor,
+                                  time: elapsedTimeSec,
+                                  beatPhase: beatPhase,
+                                  isLight: theme.isLight,
                                 ),
                               ),
-                              const SizedBox(height: 4.0),
-                              Text(
-                                ceremony.fromTier.displayName,
-                                style: theme.typography.caption,
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
-                        KinGlyphIcon(
-                          glyph: KinIconGlyph.sparkle,
-                          size: 22.0,
-                          color: theme.colors.primary,
-                        ),
-                        Expanded(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              SizedBox(
-                                width: 112.0,
-                                height: 112.0,
-                                child: CustomPaint(
-                                  painter: KinCreaturePainter(
-                                    species: visualSpecies,
-                                    evolutionTier:
-                                        SanctuaryVisualBridge.toTierIndex(
-                                      ceremony.toTier,
-                                    ),
-                                    mood: KinVisualMood.playful,
-                                    beatPhase: beatPhase,
-                                    time: elapsedTimeSec,
-                                    isLight: theme.isLight,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 4.0),
-                              Text(
-                                ceremony.toTier.displayName,
-                                style: theme.typography.label.copyWith(
-                                  color: theme.colors.primary,
-                                ),
-                              ),
-                            ],
+                          KinSpriteAvatar(
+                            species: visualSpecies,
+                            size: 168.0,
+                            tierIndex: SanctuaryVisualBridge.toTierIndex(
+                              ceremony.toTier,
+                            ),
+                            mood: KinVisualMood.playful,
+                            beatPhase: beatPhase,
+                            stemGlow: 0.95,
+                            accentColor: stemColor,
+                            showEvolutionHalo: true,
                           ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 6.0),
+                    DecoratedBox(
+                      decoration: goldPalette.cardDecoration(
+                        radius: theme.surface.pillRadius,
+                        highlighted: true,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14.0,
+                          vertical: 5.5,
                         ),
-                      ],
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Text(
+                              ceremony.fromTier.displayName,
+                              style: theme.typography.caption.copyWith(
+                                color: theme.colors.inkSecondary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(width: 8.0),
+                            KinGlyphIcon(
+                              glyph: KinIconGlyph.sparkle,
+                              size: 15.0,
+                              color: goldPalette.rim,
+                            ),
+                            const SizedBox(width: 8.0),
+                            Text(
+                              ceremony.toTier.displayName,
+                              style: theme.typography.label.copyWith(
+                                color: goldPalette.badgeInk,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                     SizedBox(height: theme.spacing.sm),
                     KinToastBanner(
                       message: ceremony.rewardSummary,
                       tone: KinToastTone.success,
                     ),
-                    SizedBox(height: theme.spacing.md),
+                    SizedBox(height: theme.spacing.sm),
                     KinButton(
                       key: const ValueKey<String>('sanctuary_dismiss_ceremony'),
                       label: 'Celebrate Ascension',
@@ -2026,7 +2402,116 @@ class SanctuaryEvolutionCeremonyOverlay extends StatelessWidget {
   }
 }
 
-/// 进化庆典背景旋转星环与光芒绘制器。
+/// 进化庆典主角 `KinSpriteAvatar` 背后的环绕星芒光轮与金色礼赞光束绘制器。
+class _CeremonyCompanionCrownPainter extends CustomPainter {
+  /// 构造主角环绕星芒与金色礼赞光束绘制器。
+  const _CeremonyCompanionCrownPainter({
+    required this.goldColor,
+    required this.speciesColor,
+    required this.time,
+    required this.beatPhase,
+    required this.isLight,
+  });
+
+  /// 庆典璀璨金主色。
+  final Color goldColor;
+
+  /// 灵宠声部主题光晕色。
+  final Color speciesColor;
+
+  /// 连续动画时间（秒）。
+  final double time;
+
+  /// 当前节拍相位。
+  final double beatPhase;
+
+  /// 当前是否为浅色极性模式。
+  final bool isLight;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) {
+      return;
+    }
+    final Offset c = Offset(size.width * 0.5, size.height * 0.5);
+    final double r = math.min(size.width, size.height) * 0.48;
+    final double pulse = math.exp(-3.4 * (beatPhase % 1.0));
+
+    // 1. 中心金色与声部双色柔光背光球
+    canvas.drawCircle(
+      c,
+      r * (0.98 + 0.05 * pulse),
+      Paint()
+        ..shader = ui.Gradient.radial(
+          c,
+          r * 1.02,
+          <Color>[
+            goldColor.withValues(alpha: (isLight ? 0.28 : 0.36) + 0.10 * pulse),
+            speciesColor.withValues(alpha: isLight ? 0.14 : 0.20),
+            goldColor.withValues(alpha: 0.0),
+          ],
+          const <double>[0.0, 0.58, 1.0],
+        ),
+    );
+
+    // 2. 16 道金色庆典放射光束（长短交替随时间缓慢旋转）
+    const int beamCount = 16;
+    for (int i = 0; i < beamCount; i++) {
+      final bool major = i.isEven;
+      final double angle = time * 0.42 + (i / beamCount) * math.pi * 2.0;
+      final double inner = r * 0.54;
+      final double outer = r * (major ? (1.03 + 0.06 * pulse) : 0.86);
+      canvas.drawLine(
+        Offset(c.dx + math.cos(angle) * inner, c.dy + math.sin(angle) * inner),
+        Offset(c.dx + math.cos(angle) * outer, c.dy + math.sin(angle) * outer),
+        Paint()
+          ..color = (major ? goldColor : speciesColor)
+              .withValues(alpha: (major ? 0.52 : 0.34) + 0.14 * pulse)
+          ..strokeWidth = major ? 2.2 : 1.3
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+
+    // 3. 环绕轨道上的 6 颗四角星芒（Orbiting Radial Starbursts）
+    const int starCount = 6;
+    for (int s = 0; s < starCount; s++) {
+      final double orbitA = -time * 0.65 + (s / starCount) * math.pi * 2.0;
+      final double orbitR = r * (0.86 + 0.04 * math.sin(time * 2.0 + s));
+      final Offset sc = Offset(
+        c.dx + math.cos(orbitA) * orbitR,
+        c.dy + math.sin(orbitA) * orbitR,
+      );
+      final double sr = (s.isEven ? 6.2 : 4.6) + 1.4 * pulse;
+      final Path star = Path()
+        ..moveTo(sc.dx, sc.dy - sr)
+        ..lineTo(sc.dx + sr * 0.28, sc.dy - sr * 0.28)
+        ..lineTo(sc.dx + sr, sc.dy)
+        ..lineTo(sc.dx + sr * 0.28, sc.dy + sr * 0.28)
+        ..lineTo(sc.dx, sc.dy + sr)
+        ..lineTo(sc.dx - sr * 0.28, sc.dy + sr * 0.28)
+        ..lineTo(sc.dx - sr, sc.dy)
+        ..lineTo(sc.dx - sr * 0.28, sc.dy - sr * 0.28)
+        ..close();
+      canvas.drawPath(
+        star,
+        Paint()
+          ..color = (s.isEven ? goldColor : speciesColor)
+              .withValues(alpha: 0.88),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CeremonyCompanionCrownPainter oldDelegate) {
+    return oldDelegate.goldColor != goldColor ||
+        oldDelegate.speciesColor != speciesColor ||
+        oldDelegate.time != time ||
+        oldDelegate.beatPhase != beatPhase ||
+        oldDelegate.isLight != isLight;
+  }
+}
+
+/// 进化庆典全屏背景旋转星环与金色礼赞光芒绘制器。
 class _CeremonyStarburstPainter extends CustomPainter {
   /// 构造进化庆典背景旋转星环绘制器。
   const _CeremonyStarburstPainter({
@@ -2036,10 +2521,10 @@ class _CeremonyStarburstPainter extends CustomPainter {
     required this.beatPhase,
   });
 
-  /// 主星芒颜色。
+  /// 主星芒金色。
   final Color primaryColor;
 
-  /// 次共鸣环颜色。
+  /// 次共鸣声部环颜色。
   final Color accentColor;
 
   /// 连续动画时间（秒）。
@@ -2054,7 +2539,7 @@ class _CeremonyStarburstPainter extends CustomPainter {
       return;
     }
     final Offset center = Offset(size.width * 0.5, size.height * 0.5);
-    final double radius = math.min(size.width, size.height) * 0.44;
+    final double radius = math.min(size.width, size.height) * 0.45;
     final double pulse = math.exp(-3.6 * (beatPhase % 1.0));
 
     for (int ring = 1; ring <= 2; ring++) {
@@ -2069,23 +2554,25 @@ class _CeremonyStarburstPainter extends CustomPainter {
       );
     }
 
-    const int rayCount = 12;
-    final Paint rayPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0
-      ..color = primaryColor.withValues(alpha: 0.24 + 0.18 * pulse);
+    const int rayCount = 16;
     for (int i = 0; i < rayCount; i++) {
+      final bool major = i.isEven;
       final double a = time * 0.35 + (i / rayCount) * math.pi * 2.0;
       canvas.drawLine(
         Offset(
-          center.dx + math.cos(a) * radius * 0.48,
-          center.dy + math.sin(a) * radius * 0.48,
+          center.dx + math.cos(a) * radius * 0.44,
+          center.dy + math.sin(a) * radius * 0.44,
         ),
         Offset(
-          center.dx + math.cos(a) * radius * (1.05 + 0.08 * pulse),
-          center.dy + math.sin(a) * radius * (1.05 + 0.08 * pulse),
+          center.dx + math.cos(a) * radius * ((major ? 1.12 : 0.92) + 0.08 * pulse),
+          center.dy + math.sin(a) * radius * ((major ? 1.12 : 0.92) + 0.08 * pulse),
         ),
-        rayPaint,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = major ? 2.2 : 1.4
+          ..strokeCap = StrokeCap.round
+          ..color = (major ? primaryColor : accentColor)
+              .withValues(alpha: (major ? 0.28 : 0.18) + 0.18 * pulse),
       );
     }
   }
@@ -2094,6 +2581,7 @@ class _CeremonyStarburstPainter extends CustomPainter {
   bool shouldRepaint(_CeremonyStarburstPainter oldDelegate) {
     return oldDelegate.time != time ||
         oldDelegate.beatPhase != beatPhase ||
-        oldDelegate.primaryColor != primaryColor;
+        oldDelegate.primaryColor != primaryColor ||
+        oldDelegate.accentColor != accentColor;
   }
 }

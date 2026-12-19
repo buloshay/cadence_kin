@@ -311,46 +311,60 @@ class _StoreProductCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: <Widget>[
-              _StoreShowcaseMedallion(
-                productId: spec.productId,
-                isOwned: isOwned,
+          ClipRRect(
+            borderRadius: BorderRadius.circular(theme.surface.controlRadius),
+            child: CustomPaint(
+              painter: _JeweledFoilHeaderPainter(
+                accentColor: isOwned ? theme.colors.success : artAccent,
+                primaryGold: theme.colors.primary,
+                isLight: theme.isLight,
+                radius: theme.surface.controlRadius,
               ),
-              SizedBox(width: sp.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+              child: Padding(
+                padding: EdgeInsets.all(sp.xs + 2.0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: <Widget>[
-                    KinBadge(
-                      label: isOwned
-                          ? 'OWNED'
-                          : itemAvailable
-                              ? spec.highlightTag
-                              : 'Offline',
-                      tone: isOwned
-                          ? KinBadgeTone.success
-                          : itemAvailable
-                              ? (spec.isConsumable
-                                  ? KinBadgeTone.accent
-                                  : KinBadgeTone.primary)
-                              : KinBadgeTone.warning,
-                      compact: true,
+                    _StoreShowcaseMedallion(
+                      productId: spec.productId,
+                      isOwned: isOwned,
                     ),
-                    const SizedBox(height: 6.0),
-                    Text(
-                      title,
-                      softWrap: true,
-                      style: theme.typography.title.copyWith(
-                        color: theme.colors.inkPrimary,
+                    SizedBox(width: sp.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          KinBadge(
+                            label: isOwned
+                                ? 'OWNED'
+                                : itemAvailable
+                                    ? spec.highlightTag
+                                    : 'Offline',
+                            tone: isOwned
+                                ? KinBadgeTone.success
+                                : itemAvailable
+                                    ? (spec.isConsumable
+                                        ? KinBadgeTone.accent
+                                        : KinBadgeTone.primary)
+                                    : KinBadgeTone.warning,
+                            compact: true,
+                          ),
+                          const SizedBox(height: 6.0),
+                          Text(
+                            title,
+                            softWrap: true,
+                            style: theme.typography.title.copyWith(
+                              color: theme.colors.inkPrimary,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
-            ],
+            ),
           ),
           SizedBox(height: sp.sm),
           Text(
@@ -395,6 +409,123 @@ class _StoreProductCard extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// 典藏内购卡片顶部斜向宝石烫金光泽带绘制器（Diagonal Jeweled Foil Header Band）。
+class _JeweledFoilHeaderPainter extends CustomPainter {
+  /// 构造斜向宝石箔饰头部背景绘制器。
+  const _JeweledFoilHeaderPainter({
+    required this.accentColor,
+    required this.primaryGold,
+    required this.isLight,
+    required this.radius,
+  });
+
+  /// 商品专属主辉光色调。
+  final Color accentColor;
+
+  /// 圣殿皇家鎏金点缀色调。
+  final Color primaryGold;
+
+  /// 当前是否处于浅色主题模式。
+  final bool isLight;
+
+  /// 头部横带圆角半径。
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) {
+      return;
+    }
+    final Rect full = Offset.zero & size;
+    final RRect rrect = RRect.fromRectAndRadius(full, Radius.circular(radius));
+
+    canvas.save();
+    canvas.clipRRect(rrect);
+
+    // 1. 斜向宝石底晕渐变（由左上徽章区向右下柔和消隐）
+    canvas.drawRect(
+      full,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[
+            accentColor.withValues(alpha: isLight ? 0.17 : 0.25),
+            Color.lerp(accentColor, primaryGold, 0.42)!
+                .withValues(alpha: isLight ? 0.08 : 0.12),
+            accentColor.withValues(alpha: 0.02),
+          ],
+          stops: const <double>[0.0, 0.56, 1.0],
+        ).createShader(full),
+    );
+
+    // 2. 双道斜向典藏宝石箔片反光带（Diagonal Foil Specular Ribbons）
+    final Path ribbonA = Path()
+      ..moveTo(size.width * 0.14, 0.0)
+      ..lineTo(size.width * 0.30, 0.0)
+      ..lineTo(size.width * 0.12, size.height)
+      ..lineTo(-size.width * 0.02, size.height)
+      ..close();
+    canvas.drawPath(
+      ribbonA,
+      Paint()
+        ..color = (isLight ? const Color(0xFFFFFFFF) : primaryGold)
+            .withValues(alpha: isLight ? 0.34 : 0.09),
+    );
+
+    final Path ribbonB = Path()
+      ..moveTo(size.width * 0.36, 0.0)
+      ..lineTo(size.width * 0.42, 0.0)
+      ..lineTo(size.width * 0.24, size.height)
+      ..lineTo(size.width * 0.18, size.height)
+      ..close();
+    canvas.drawPath(
+      ribbonB,
+      Paint()
+        ..color = accentColor.withValues(alpha: isLight ? 0.12 : 0.14),
+    );
+
+    // 3. 徽章背光径向聚光晕
+    final Offset medallionOrigin = Offset(44.0, size.height * 0.5);
+    canvas.drawCircle(
+      medallionOrigin,
+      58.0,
+      Paint()
+        ..shader = RadialGradient(
+          colors: <Color>[
+            accentColor.withValues(alpha: isLight ? 0.20 : 0.30),
+            accentColor.withValues(alpha: 0.0),
+          ],
+        ).createShader(Rect.fromCircle(center: medallionOrigin, radius: 58.0)),
+    );
+    canvas.restore();
+
+    // 4. 纤细斜向宝石金丝内框边
+    canvas.drawRRect(
+      rrect.deflate(0.6),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.05
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[
+            accentColor.withValues(alpha: isLight ? 0.44 : 0.54),
+            primaryGold.withValues(alpha: isLight ? 0.22 : 0.26),
+          ],
+        ).createShader(full),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_JeweledFoilHeaderPainter oldDelegate) {
+    return oldDelegate.accentColor != accentColor ||
+        oldDelegate.primaryGold != primaryGold ||
+        oldDelegate.isLight != isLight ||
+        oldDelegate.radius != radius;
   }
 }
 

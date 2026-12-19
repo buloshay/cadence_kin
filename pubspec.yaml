@@ -24,6 +24,7 @@ flutter:
   uses-material-design: false
   assets:
     - assets/midi/
+    - assets/images/
   shaders:
     - shaders/sanctuary_aura.frag
     - shaders/arena_pulse.frag

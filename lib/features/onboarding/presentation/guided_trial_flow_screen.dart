@@ -12,9 +12,9 @@ import '../domain/onboarding_models.dart';
 
 /// 第 2 层四段渐进可玩微试炼引导流屏幕（Layer 2: 4-Stage Playable Micro-Trials）。
 ///
-/// 【职责说明】顺序承载 `00a`（76 BPM 打击）、`00b`（82 BPM 冲刺）、`00c`（88 BPM 完美格挡）与 `00d`（92 BPM 破壳二重奏共鸣爆发）四场实战微试炼，在达成目标后平滑推进至下一试炼或延迟校准实验室。
+/// 【职责说明】顺序承载 `00a`（76 BPM 打击）、`00b`（82 BPM 冲刺）、`00c`（88 BPM 完美格挡）与 `00d`（92 BPM 破壳二重奏共鸣爆发）四场实战微试炼，以磨砂鎏金温室玻璃试炼抬头栏与通关庆典横幅衔接第 1 层孵蛋仪式与 120Hz 实时节拍战斗舞台。
 /// 【设计模式】中介协调视图（Mediator View）与声明式规格注入（`CombatStageConfig` + `GuidedTrialGoal`）。
-/// 【设计原则】单一职责原则（SRP）、开闭原则（OCP）与迪米特法则（LoD），零修改复用 `CombatScreen` 完整 120Hz 舞台能力。
+/// 【设计原则】单一职责原则（SRP）、开闭原则（OCP）与迪米特法则（LoD），零修改复用 `CombatScreen` 完整 120Hz 舞台能力并保持全部外部钩子 100% 确定性兼容。
 class GuidedTrialFlowScreen extends StatefulWidget {
   /// 创建四段渐进可玩微试炼引导流屏幕。
   const GuidedTrialFlowScreen({
@@ -252,7 +252,7 @@ class _GuidedTrialFlowScreenState extends State<GuidedTrialFlowScreen> {
                 theme.spacing.sm,
                 theme.spacing.xs,
                 theme.spacing.sm,
-                2.0,
+                4.0,
               ),
               child: _GuidedTrialHeaderBar(
                 trial: activeTrial,
@@ -293,9 +293,9 @@ class _GuidedTrialFlowScreenState extends State<GuidedTrialFlowScreen> {
   }
 }
 
-/// 渐进试炼顶部自适应抬头栏组件（零截断呈现 `1/4..4/4` 进度、完整曲名、BPM 徽章、完整操作指引、`Next Trial` 与 `Skip`）。
+/// 渐进试炼顶部磨砂鎏金温室玻璃抬头栏与通关庆典横幅组件（零截断呈现 `1/4..4/4` 乐章步进、曲名、BPM 徽章、机制指引与 `Next Trial` / `Skip`）。
 class _GuidedTrialHeaderBar extends StatelessWidget {
-  /// 构造渐进试炼顶部自适应抬头栏。
+  /// 构造渐进试炼顶部自适应磨砂玻璃抬头栏。
   const _GuidedTrialHeaderBar({
     required this.trial,
     required this.isCleared,
@@ -315,54 +315,94 @@ class _GuidedTrialHeaderBar extends StatelessWidget {
   /// 点击 `Skip` 跳过引导的回调。
   final VoidCallback onSkip;
 
-  /// 构建完整不截断的试炼机制与动作指引提示条。
-  Widget _buildInstructionCueBand(KinThemeData theme, {required bool compact}) {
-    final Color accentTone =
-        isCleared ? theme.colors.success : theme.colors.accent;
+  /// 构建磨砂温室玻璃试炼机制指引条（通关时切换为翡翠流金庆典横幅）。
+  Widget _buildInstructionOrCelebrationBand(
+    KinThemeData theme, {
+    required bool compact,
+  }) {
+    final KinColorTokens c = theme.colors;
+    final Color leadAccent = isCleared ? c.success : c.primary;
+    final Color bandBorder = isCleared
+        ? c.success.withValues(alpha: 0.62)
+        : Color.lerp(c.borderSubtle, c.primary, 0.22)!;
+
+    final LinearGradient bandGradient = isCleared
+        ? LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: <Color>[
+              c.success.withValues(alpha: theme.isLight ? 0.16 : 0.22),
+              c.primary.withValues(alpha: theme.isLight ? 0.10 : 0.14),
+            ],
+          )
+        : LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[
+              c.surface.withValues(alpha: theme.isLight ? 0.88 : 0.72),
+              c.surfaceElevated.withValues(alpha: theme.isLight ? 0.82 : 0.64),
+            ],
+          );
+
     final TextStyle cueStyle = (compact
             ? theme.typography.caption
             : theme.typography.bodySmall)
         .copyWith(
-          color: theme.colors.inkSecondary,
+          color: isCleared ? c.inkPrimary : c.inkSecondary,
+          fontWeight: isCleared ? FontWeight.w600 : FontWeight.w500,
           letterSpacing: 0.15,
-          height: 1.32,
+          height: 1.30,
         );
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.colors.surface.withValues(
-          alpha: theme.isLight ? 0.78 : 0.62,
-        ),
-        borderRadius: BorderRadius.circular(8.0),
-        border: Border.all(
-          color: isCleared
-              ? theme.colors.success.withValues(alpha: 0.45)
-              : theme.colors.borderSubtle,
-          width: 1.0,
-        ),
-      ),
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: compact ? 8.0 : 10.0,
-          vertical: compact ? 5.0 : 6.0,
+    final String cueCopy = isCleared
+        ? 'Harmony Attuned · ${trial.mechanicLabel} mastered with Lyra!'
+        : '${trial.mechanicLabel} · ${trial.instruction}';
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8.0),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: bandGradient,
+          borderRadius: BorderRadius.circular(8.0),
+          border: Border.all(color: bandBorder, width: 1.0),
         ),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.only(top: 1.5),
-              child: KinGlyphIcon(
-                glyph: isCleared ? KinIconGlyph.check : KinIconGlyph.musicNote,
-                size: 13.0,
-                color: accentTone,
-              ),
+            SizedBox(
+              width: 3.5,
+              height: compact ? 30.0 : 34.0,
+              child: ColoredBox(color: leadAccent),
             ),
-            const SizedBox(width: 6.0),
             Expanded(
-              child: Text(
-                '${trial.mechanicLabel} · ${trial.instruction}',
-                softWrap: true,
-                style: cueStyle,
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: compact ? 8.0 : 10.0,
+                  vertical: compact ? 5.0 : 6.0,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1.5),
+                      child: KinGlyphIcon(
+                        glyph: isCleared
+                            ? KinIconGlyph.sparkle
+                            : KinIconGlyph.musicNote,
+                        size: 13.5,
+                        color: leadAccent,
+                      ),
+                    ),
+                    const SizedBox(width: 6.0),
+                    Expanded(
+                      child: Text(
+                        cueCopy,
+                        softWrap: true,
+                        style: cueStyle,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -374,6 +414,23 @@ class _GuidedTrialHeaderBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final KinThemeData theme = KinThemeScope.of(context);
+    final KinColorTokens c = theme.colors;
+
+    final List<IKinSurfaceDecorator> cardDecorators = <IKinSurfaceDecorator>[
+      if (isCleared)
+        BeatGlowDecorator(
+          beatPhase: 0.10,
+          glowColor: c.success,
+          intensity: 0.72,
+        ),
+      HardBevelDecorator(
+        bevelCut: 8.0,
+        borderColor: isCleared
+            ? c.success
+            : Color.lerp(c.borderStrong, c.primary, 0.30),
+        accentCorners: isCleared,
+      ),
+    ];
 
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
@@ -382,147 +439,250 @@ class _GuidedTrialHeaderBar extends StatelessWidget {
             : 366.0;
         final bool isWide = availableWidth >= 600.0;
 
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            color: theme.colors.surfaceElevated,
-            borderRadius: BorderRadius.circular(theme.surface.controlRadius),
-            border: Border.all(
-              color:
-                  isCleared ? theme.colors.success : theme.colors.borderStrong,
-              width: theme.surface.strokeWidth,
-            ),
+        return KinCard(
+          elevated: true,
+          translucent: true,
+          padding: EdgeInsets.symmetric(
+            horizontal: theme.spacing.sm,
+            vertical: isWide ? 8.0 : 7.0,
           ),
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: theme.spacing.sm,
-              vertical: isWide ? 8.0 : 7.0,
-            ),
-            child: isWide
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: <Widget>[
-                      KinBadge(
-                        label: '${trial.trialNumber}/4',
-                        tone: isCleared
-                            ? KinBadgeTone.success
-                            : KinBadgeTone.primary,
-                      ),
-                      SizedBox(width: theme.spacing.sm),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Wrap(
-                              spacing: 8.0,
-                              runSpacing: 4.0,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: <Widget>[
-                                Text(
-                                  trial.title,
-                                  softWrap: true,
-                                  style: theme.typography.title,
-                                ),
-                                KinBadge(
-                                  label: '${trial.bpm} BPM',
-                                  tone: KinBadgeTone.accent,
-                                  compact: true,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 5.0),
-                            _buildInstructionCueBand(theme, compact: false),
-                          ],
+          decorators: cardDecorators,
+          child: isWide
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: <Widget>[
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        KinBadge(
+                          label: '${trial.trialNumber}/4',
+                          tone: isCleared
+                              ? KinBadgeTone.success
+                              : KinBadgeTone.primary,
+                          icon: isCleared
+                              ? KinIconGlyph.check
+                              : KinIconGlyph.sparkle,
                         ),
-                      ),
-                      SizedBox(width: theme.spacing.sm),
-                      if (isCleared) ...<Widget>[
-                        KinButton(
-                          key: const Key('trial_next_btn'),
-                          label: 'Next Trial',
-                          leadingIcon: KinIconGlyph.check,
-                          compact: true,
-                          onPressed: onNextTrial,
+                        const SizedBox(height: 5.0),
+                        _TrialMovementStepper(
+                          activeTrialNumber: trial.trialNumber,
+                          isCleared: isCleared,
                         ),
-                        const SizedBox(width: 6.0),
                       ],
-                      KinButton(
-                        key: const Key('trial_skip_btn'),
-                        label: 'Skip',
-                        variant: KinButtonVariant.ghost,
-                        compact: true,
-                        onPressed: onSkip,
-                      ),
-                    ],
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
+                    ),
+                    SizedBox(width: theme.spacing.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: <Widget>[
-                                Wrap(
-                                  spacing: 6.0,
-                                  runSpacing: 4.0,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  children: <Widget>[
-                                    KinBadge(
-                                      label: '${trial.trialNumber}/4',
-                                      tone: isCleared
-                                          ? KinBadgeTone.success
-                                          : KinBadgeTone.primary,
-                                      compact: true,
-                                    ),
-                                    KinBadge(
-                                      label: '${trial.bpm} BPM',
-                                      tone: KinBadgeTone.accent,
-                                      compact: true,
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 4.0),
-                                Text(
-                                  trial.title,
-                                  softWrap: true,
-                                  style: theme.typography.title,
-                                ),
-                              ],
-                            ),
+                          Wrap(
+                            spacing: 8.0,
+                            runSpacing: 4.0,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: <Widget>[
+                              Text(
+                                trial.title,
+                                softWrap: true,
+                                style: theme.typography.title,
+                              ),
+                              KinBadge(
+                                label: '${trial.bpm} BPM',
+                                tone: KinBadgeTone.accent,
+                                compact: true,
+                              ),
+                              KinBadge(
+                                label: isCleared
+                                    ? 'TRIAL CLEARED'
+                                    : 'LYRA ATTUNEMENT',
+                                tone: isCleared
+                                    ? KinBadgeTone.success
+                                    : KinBadgeTone.neutral,
+                                compact: true,
+                              ),
+                            ],
                           ),
-                          SizedBox(width: theme.spacing.xs),
-                          KinButton(
-                            key: const Key('trial_skip_btn'),
-                            label: 'Skip',
-                            variant: KinButtonVariant.ghost,
-                            compact: true,
-                            onPressed: onSkip,
+                          const SizedBox(height: 5.0),
+                          _buildInstructionOrCelebrationBand(
+                            theme,
+                            compact: false,
                           ),
                         ],
                       ),
-                      const SizedBox(height: 6.0),
-                      _buildInstructionCueBand(theme, compact: true),
-                      if (isCleared) ...<Widget>[
-                        const SizedBox(height: 6.0),
+                    ),
+                    SizedBox(width: theme.spacing.sm),
+                    if (isCleared) ...<Widget>[
+                      KinButton(
+                        key: const Key('trial_next_btn'),
+                        label: 'Next Trial',
+                        leadingIcon: KinIconGlyph.check,
+                        compact: true,
+                        onPressed: onNextTrial,
+                      ),
+                      const SizedBox(width: 6.0),
+                    ],
+                    KinButton(
+                      key: const Key('trial_skip_btn'),
+                      label: 'Skip',
+                      variant: KinButtonVariant.secondary,
+                      compact: true,
+                      onPressed: onSkip,
+                    ),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: <Widget>[
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Wrap(
+                                spacing: 6.0,
+                                runSpacing: 4.0,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: <Widget>[
+                                  KinBadge(
+                                    label: '${trial.trialNumber}/4',
+                                    tone: isCleared
+                                        ? KinBadgeTone.success
+                                        : KinBadgeTone.primary,
+                                    icon: isCleared
+                                        ? KinIconGlyph.check
+                                        : null,
+                                    compact: true,
+                                  ),
+                                  KinBadge(
+                                    label: '${trial.bpm} BPM',
+                                    tone: KinBadgeTone.accent,
+                                    compact: true,
+                                  ),
+                                  _TrialMovementStepper(
+                                    activeTrialNumber: trial.trialNumber,
+                                    isCleared: isCleared,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4.0),
+                              Text(
+                                trial.title,
+                                softWrap: true,
+                                style: theme.typography.title,
+                              ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(width: theme.spacing.xs),
                         KinButton(
-                          key: const Key('trial_next_btn'),
-                          label: 'Next Trial',
-                          leadingIcon: KinIconGlyph.check,
+                          key: const Key('trial_skip_btn'),
+                          label: 'Skip',
+                          variant: KinButtonVariant.secondary,
                           compact: true,
-                          expanded: true,
-                          onPressed: onNextTrial,
+                          onPressed: onSkip,
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 6.0),
+                    _buildInstructionOrCelebrationBand(theme, compact: true),
+                    if (isCleared) ...<Widget>[
+                      const SizedBox(height: 6.0),
+                      KinButton(
+                        key: const Key('trial_next_btn'),
+                        label: 'Next Trial',
+                        leadingIcon: KinIconGlyph.check,
+                        compact: true,
+                        expanded: true,
+                        onPressed: onNextTrial,
+                      ),
                     ],
-                  ),
-          ),
+                  ],
+                ),
         );
       },
+    );
+  }
+}
+
+/// 四段微试炼（`00a..00d`）微型五线谱星轨步进指示条，延续第 1 层孵蛋三联节拍印记的黄金宝石视觉语言。
+class _TrialMovementStepper extends StatelessWidget {
+  /// 构造四段微试炼微型星轨步进条。
+  const _TrialMovementStepper({
+    required this.activeTrialNumber,
+    required this.isCleared,
+  });
+
+  /// 当前试炼序号（`1..4`）。
+  final int activeTrialNumber;
+
+  /// 当前试炼是否已通关点亮。
+  final bool isCleared;
+
+  @override
+  Widget build(BuildContext context) {
+    final KinThemeData theme = KinThemeScope.of(context);
+    final KinColorTokens c = theme.colors;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        for (int step = 1; step <= 4; step++) ...<Widget>[
+          if (step > 1)
+            SizedBox(
+              width: 8.0,
+              height: 2.0,
+              child: ColoredBox(
+                color: step <= activeTrialNumber
+                    ? (isCleared && step == activeTrialNumber
+                        ? c.success
+                        : c.primary)
+                    : c.borderSubtle,
+              ),
+            ),
+          _buildStepGem(theme, step),
+        ],
+      ],
+    );
+  }
+
+  /// 构建单颗试炼乐章微型宝石节点。
+  Widget _buildStepGem(KinThemeData theme, int step) {
+    final KinColorTokens c = theme.colors;
+    final bool past = step < activeTrialNumber;
+    final bool current = step == activeTrialNumber;
+
+    final Color fill = past
+        ? c.primary
+        : current
+            ? (isCleared ? c.success : c.accent)
+            : c.surface;
+    final Color border = past
+        ? c.primary
+        : current
+            ? (isCleared ? c.success : c.primary)
+            : c.borderStrong;
+    final double size = current ? 10.0 : 7.5;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: fill,
+        shape: BoxShape.circle,
+        border: Border.all(color: border, width: 1.2),
+        boxShadow: current
+            ? <BoxShadow>[
+                BoxShadow(
+                  color: (isCleared ? c.success : c.glowPrimary)
+                      .withValues(alpha: 0.45),
+                  blurRadius: 6.0,
+                ),
+              ]
+            : const <BoxShadow>[],
+      ),
+      child: SizedBox(width: size, height: size),
     );
   }
 }

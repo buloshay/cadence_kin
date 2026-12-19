@@ -258,38 +258,177 @@ class _EndlessEncoreHeroCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          if (campaignState.astralPackUnlocked) ...<Widget>[
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: KinBadge(
-                label: 'Astral Pack Active',
-                icon: KinIconGlyph.sparkle,
-                tone: KinBadgeTone.accent,
-                compact: true,
-              ),
-            ),
-            SizedBox(height: theme.spacing.xxs),
-          ],
-          Row(
-            children: <Widget>[
-              KinGlyphIcon(
-                glyph: KinIconGlyph.arena,
-                size: 20.0,
-                color: theme.colors.primary,
-              ),
-              SizedBox(width: theme.spacing.xs),
-              Expanded(
-                child: Text(
-                  'Endless Encore Challenge',
-                  softWrap: true,
-                  style: theme.typography.headline.copyWith(
-                    color: theme.colors.inkPrimary,
+          SizedBox(
+            height: 108.0,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(theme.surface.controlRadius),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0A1122),
+                  borderRadius:
+                      BorderRadius.circular(theme.surface.controlRadius),
+                  border: Border.all(
+                    color: activeActColor.withValues(alpha: 0.62),
+                    width: 1.2,
                   ),
                 ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    Image.asset(
+                      KinAssetCatalog.biomeBannerForAct(activeRemix.actNumber),
+                      fit: BoxFit.cover,
+                      gaplessPlayback: true,
+                      filterQuality: FilterQuality.medium,
+                      errorBuilder: (
+                        BuildContext context,
+                        Object error,
+                        StackTrace? stackTrace,
+                      ) =>
+                          const SizedBox.shrink(),
+                    ),
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: <Color>[
+                            Color(0x32060B18),
+                            Color(0x88060B18),
+                            Color(0xF0060B18),
+                          ],
+                          stops: <double>[0.0, 0.46, 1.0],
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        12.0,
+                        9.0,
+                        12.0,
+                        10.0,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Wrap(
+                            spacing: 6.0,
+                            runSpacing: 4.0,
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: <Widget>[
+                              DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: const Color(0xDC070C1A),
+                                  borderRadius: BorderRadius.circular(
+                                    theme.surface.pillRadius,
+                                  ),
+                                  border: Border.all(
+                                    color: const Color(0xFFFAD36B)
+                                        .withValues(alpha: 0.72),
+                                  ),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8.5,
+                                    vertical: 2.5,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: <Widget>[
+                                      const KinGlyphIcon(
+                                        glyph: KinIconGlyph.musicNote,
+                                        size: 12.0,
+                                        color: Color(0xFFFAD36B),
+                                      ),
+                                      const SizedBox(width: 4.5),
+                                      Text(
+                                        '${activeRemix.act.romanLabel} • ${activeRemix.bpm} BPM',
+                                        style:
+                                            theme.typography.caption.copyWith(
+                                          color: const Color(0xFFFAD36B),
+                                          fontSize: 10.2,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              if (campaignState.astralPackUnlocked)
+                                DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xDC070C1A),
+                                    borderRadius: BorderRadius.circular(
+                                      theme.surface.pillRadius,
+                                    ),
+                                    border: Border.all(
+                                      color: const Color(0xFF6EF5E2)
+                                          .withValues(alpha: 0.75),
+                                    ),
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8.5,
+                                      vertical: 2.5,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: <Widget>[
+                                        const KinGlyphIcon(
+                                          glyph: KinIconGlyph.sparkle,
+                                          size: 12.0,
+                                          color: Color(0xFF6EF5E2),
+                                        ),
+                                        const SizedBox(width: 4.5),
+                                        Text(
+                                          'Astral Pack Active',
+                                          style: theme.typography.caption
+                                              .copyWith(
+                                            color: const Color(0xFF6EF5E2),
+                                            fontSize: 10.2,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          Row(
+                            children: <Widget>[
+                              const KinGlyphIcon(
+                                glyph: KinIconGlyph.arena,
+                                size: 20.0,
+                                color: Color(0xFFF6C655),
+                              ),
+                              SizedBox(width: theme.spacing.xs),
+                              Expanded(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    'Endless Encore Challenge',
+                                    maxLines: 1,
+                                    style: theme.typography.headline.copyWith(
+                                      color: const Color(0xFFF6F8FF),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ],
+            ),
           ),
-          const SizedBox(height: 4.0),
+          const SizedBox(height: 8.0),
           Text(
             'Survive escalating multi-wave cadences over any unlocked MIDI track.',
             softWrap: true,
@@ -862,6 +1001,10 @@ class _DailyHarmonicTrialCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final KinThemeData theme = KinThemeScope.of(context);
     final CampaignStageSpec stage = daily.stageSpec;
+    final Color actAccent = _encoreActAccentColor(stage.actNumber);
+    final Color rewardInk = daily.completedToday
+        ? const Color(0xFF70F5B8)
+        : const Color(0xFFFAD36B);
 
     return KinCard(
       padding: EdgeInsets.all(theme.spacing.md),
@@ -872,45 +1015,128 @@ class _DailyHarmonicTrialCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Wrap(
-            spacing: theme.spacing.xs,
-            runSpacing: 6.0,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  KinGlyphIcon(
-                    glyph: KinIconGlyph.sun,
-                    size: 19.0,
-                    color: theme.colors.primary,
+          SizedBox(
+            height: 76.0,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(theme.surface.controlRadius),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0A1122),
+                  borderRadius:
+                      BorderRadius.circular(theme.surface.controlRadius),
+                  border: Border.all(
+                    color: actAccent.withValues(alpha: 0.58),
+                    width: 1.15,
                   ),
-                  SizedBox(width: theme.spacing.xs),
-                  Flexible(
-                    child: Text(
-                      'Daily Harmonic Trial',
-                      softWrap: true,
-                      style: theme.typography.title.copyWith(
-                        color: theme.colors.inkPrimary,
+                ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    Image.asset(
+                      KinAssetCatalog.biomeBannerForAct(stage.actNumber),
+                      fit: BoxFit.cover,
+                      gaplessPlayback: true,
+                      filterQuality: FilterQuality.medium,
+                      errorBuilder: (
+                        BuildContext context,
+                        Object error,
+                        StackTrace? stackTrace,
+                      ) =>
+                          const SizedBox.shrink(),
+                    ),
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: <Color>[
+                            Color(0x36060B18),
+                            Color(0x8F060B18),
+                            Color(0xEE060B18),
+                          ],
+                          stops: <double>[0.0, 0.48, 1.0],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11.0,
+                        vertical: 7.5,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: const Color(0xD8070C1A),
+                              borderRadius: BorderRadius.circular(
+                                theme.surface.pillRadius,
+                              ),
+                              border: Border.all(
+                                color: rewardInk.withValues(alpha: 0.72),
+                              ),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8.0,
+                                vertical: 2.0,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  KinGlyphIcon(
+                                    glyph: daily.completedToday
+                                        ? KinIconGlyph.check
+                                        : KinIconGlyph.sparkle,
+                                    size: 12.0,
+                                    color: rewardInk,
+                                  ),
+                                  const SizedBox(width: 4.5),
+                                  Text(
+                                    daily.completedToday
+                                        ? 'Bonus Shards Claimed'
+                                        : '+${daily.bonusShards} Bonus Shards',
+                                    style: theme.typography.caption.copyWith(
+                                      color: rewardInk,
+                                      fontSize: 10.2,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          Row(
+                            children: <Widget>[
+                              const KinGlyphIcon(
+                                glyph: KinIconGlyph.sun,
+                                size: 17.5,
+                                color: Color(0xFFF6C655),
+                              ),
+                              SizedBox(width: theme.spacing.xs),
+                              Expanded(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    'Daily Harmonic Trial',
+                                    maxLines: 1,
+                                    style: theme.typography.title.copyWith(
+                                      color: const Color(0xFFF6F8FF),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              KinBadge(
-                label: daily.completedToday
-                    ? 'Bonus Shards Claimed'
-                    : '+${daily.bonusShards} Bonus Shards',
-                icon: daily.completedToday
-                    ? KinIconGlyph.check
-                    : KinIconGlyph.sparkle,
-                tone: daily.completedToday
-                    ? KinBadgeTone.success
-                    : KinBadgeTone.primary,
-                compact: true,
-              ),
-            ],
+            ),
           ),
           SizedBox(height: theme.spacing.xs),
           Wrap(

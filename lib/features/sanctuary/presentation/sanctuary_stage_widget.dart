@@ -21,11 +21,11 @@ typedef KinPetStrokeCallback = void Function(
 
 /// 领域枚举到设计系统视觉枚举的无耦合映射桥接器。
 ///
-/// 【职责说明】将 `KinSpecies`、`KinEvolutionTier`、`KinMood` 安全转换为 `KinCreaturePainter` 所需的纯渲染参数与声部主题色。
+/// 【职责说明】将 `KinSpecies`、`KinEvolutionTier`、`KinMood` 安全转换为 `KinSpriteAvatar` 与 `KinCreaturePainter` 所需的纯渲染参数与声部主题色。
 /// 【设计模式】适配器模式（Adapter）静态转换工具。
 /// 【设计原则】依赖倒置原则（DIP）与单一职责原则（SRP），避免核心模型反向依赖设计系统。
 abstract final class SanctuaryVisualBridge {
-  /// 将核心层灵宠种族转换为 120Hz 绘制器视觉物种枚举。
+  /// 将核心层灵宠种族转换为 120Hz 精灵与绘制器视觉物种枚举。
   static KinVisualSpecies toVisualSpecies(KinSpecies species) {
     return switch (species) {
       KinSpecies.lyra => KinVisualSpecies.lyra,
@@ -54,7 +54,7 @@ abstract final class SanctuaryVisualBridge {
     };
   }
 
-  /// 返回对应灵宠乐器声部的专属光环强调色（强化浅色羊皮纸主题下的宝石级高对比度）。
+  /// 返回对应灵宠乐器声部的专属光环强调色（兼顾暗夜极光与晨光象牙双极高对比度）。
   static Color stemAuraColor(KinSpecies species, KinThemeData theme) {
     if (theme.isLight) {
       return switch (species) {
@@ -73,13 +73,13 @@ abstract final class SanctuaryVisualBridge {
   }
 }
 
-/// 庇护所四声部谐音温室活体乐团舞台组件。
+/// 庇护所开放式透景琉璃温室四声部活体乐团舞台组件。
 ///
-/// 【职责说明】承载 Impeller `sanctuary_aura.frag` 能量场、温室穹顶拱廊与五线谱声波舞台背景以及四座灵宠共鸣台座，同步节拍呼吸并分发抚摸、孵蛋、静音与独奏操作。
-/// 【设计模式】组合视图模式（Composite Widget）结合装饰器链（Decorator Chain）与插画背景绘制器。
-/// 【设计原则】单一职责原则（SRP）与开闭原则（OCP），兼顾 iPhone 首屏紧凑节奏与 iPad 宽屏温室纵深感。
+/// 【职责说明】以轻盈半透古铜金丝琉璃亭取代封闭网格方盒，叠加 `sanctuary_aura.frag` 极光星尘能量场、细腻地面椭圆共鸣环与五线谱金丝流带，令底层手绘温室全景自由透出并承载四座开放式浮空谐音圆台。
+/// 【设计模式】组合视图模式（Composite Widget）结合 `GrainAuraDecorator` 着色器装饰层。
+/// 【设计原则】单一职责原则（SRP）与开闭原则（OCP），兼顾 iPhone 首屏紧凑节奏与 iPad 宽屏温室空间呼吸感。
 class SanctuaryEnsembleStageWidget extends StatelessWidget {
-  /// 创建庇护所四声部谐音温室活体乐团舞台组件。
+  /// 创建开放式透景琉璃温室四声部乐团舞台组件。
   const SanctuaryEnsembleStageWidget({
     required this.sanctuaryState,
     required this.runtimeFrame,
@@ -125,7 +125,7 @@ class SanctuaryEnsembleStageWidget extends StatelessWidget {
   /// 可选预加载的 `shaders/sanctuary_aura.frag` 片元着色器实例。
   final ui.FragmentShader? auraShader;
 
-  /// 是否启用宽屏平板舒展型温室壁龛高度。
+  /// 是否启用宽屏平板舒展型温室舞台高度。
   final bool expandedStage;
 
   /// 判断指定灵宠声部在当前静音/独奏矩阵下是否处于发声激活态。
@@ -163,80 +163,128 @@ class SanctuaryEnsembleStageWidget extends StatelessWidget {
       KinSpecies.chime,
     ];
     final int activeStems = _countActiveStems();
+    final double radius = theme.surface.cardRadius;
 
-    return KinCard(
-      padding: EdgeInsets.zero,
-      decorators: <IKinSurfaceDecorator>[
-        GrainAuraDecorator(
-          shader: auraShader,
-          time: runtimeFrame.elapsedTimeSec,
-          beatPhase: runtimeFrame.beatPhase,
+    final List<Color> pavilionGradientColors = theme.isLight
+        ? const <Color>[
+            Color(0x18FFFFFC),
+            Color(0x36F3ECDC),
+          ]
+        : const <Color>[
+            Color(0x160C152B),
+            Color(0x2E080F20),
+          ];
+
+    final Color headerPillFill = theme.isLight
+        ? const Color(0x96FFFDF8)
+        : const Color(0x6E0A1122);
+
+    final Widget stageContent = CustomPaint(
+      painter: _ConservatoryStageBackdropPainter(
+        primaryColor: theme.colors.primary,
+        accentColor: theme.colors.accent,
+        beatPhase: runtimeFrame.beatPhase,
+        time: runtimeFrame.elapsedTimeSec,
+        isPlaying: isPlaying,
+        isLight: theme.isLight,
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          expandedStage ? theme.spacing.sm : 6.0,
+          expandedStage ? 9.0 : 5.0,
+          expandedStage ? theme.spacing.sm : 6.0,
+          expandedStage ? 10.0 : 6.0,
         ),
-        BeatGlowDecorator(
-          beatPhase: runtimeFrame.beatPhase,
-          intensity: isPlaying ? 0.95 : 0.35,
-        ),
-        const HardBevelDecorator(),
-      ],
-      child: CustomPaint(
-        painter: _ConservatoryStageBackdropPainter(
-          primaryColor: theme.colors.primary,
-          accentColor: theme.colors.accent,
-          borderColor: theme.colors.borderStrong,
-          beatPhase: runtimeFrame.beatPhase,
-          time: runtimeFrame.elapsedTimeSec,
-          isPlaying: isPlaying,
-          isLight: theme.isLight,
-        ),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            expandedStage ? theme.spacing.sm : theme.spacing.xs,
-            expandedStage ? 10.0 : 6.0,
-            expandedStage ? theme.spacing.sm : theme.spacing.xs,
-            expandedStage ? 10.0 : 7.0,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  KinGlyphIcon(
-                    glyph: KinIconGlyph.musicNote,
-                    size: 15.0,
-                    color: theme.colors.primary,
-                  ),
-                  const SizedBox(width: 5.0),
-                  Expanded(
-                    child: Text(
-                      'HARMONIC CONSERVATORY · $activeStems/4 STEMS',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.typography.caption.copyWith(
-                        color: theme.colors.inkPrimary,
-                        letterSpacing: 0.45,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: headerPillFill,
+                borderRadius: BorderRadius.circular(theme.surface.pillRadius),
+                border: Border.all(
+                  color: theme.colors.primary.withValues(alpha: 0.30),
+                  width: 0.9,
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9.0,
+                  vertical: 3.0,
+                ),
+                child: Row(
+                  children: <Widget>[
+                    KinGlyphIcon(
+                      glyph: KinIconGlyph.musicNote,
+                      size: 14.5,
+                      color: theme.colors.primary,
+                    ),
+                    const SizedBox(width: 5.0),
+                    Expanded(
+                      child: Text(
+                        'HARMONIC CONSERVATORY · $activeStems/4 STEMS',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.typography.caption.copyWith(
+                          color: theme.colors.inkPrimary,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.42,
+                        ),
                       ),
                     ),
-                  ),
-                  KinBadge(
-                    label: '${runtimeFrame.currentBpm.round()} BPM',
-                    tone: isPlaying ? KinBadgeTone.accent : KinBadgeTone.neutral,
-                    compact: true,
-                  ),
-                ],
+                    KinBadge(
+                      label: '${runtimeFrame.currentBpm.round()} BPM',
+                      tone: isPlaying
+                          ? KinBadgeTone.accent
+                          : KinBadgeTone.neutral,
+                      compact: true,
+                    ),
+                  ],
+                ),
               ),
-              SizedBox(height: expandedStage ? 8.0 : 5.0),
-              _buildPedestalRow(context, topPair),
-              SizedBox(height: expandedStage ? 8.0 : 6.0),
-              _buildPedestalRow(context, bottomPair),
-            ],
-          ),
+            ),
+            SizedBox(height: expandedStage ? 8.0 : 4.0),
+            _buildPedestalRow(context, topPair),
+            SizedBox(height: expandedStage ? 8.0 : 4.0),
+            _buildPedestalRow(context, bottomPair),
+          ],
         ),
       ),
     );
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: pavilionGradientColors,
+        ),
+        border: Border.all(
+          color: theme.colors.primary.withValues(alpha: 0.35),
+          width: 1.1,
+        ),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: theme.colors.glowPrimary.withValues(
+              alpha: theme.isLight ? 0.08 : 0.14,
+            ),
+            blurRadius: 18.0,
+            spreadRadius: 0.5,
+          ),
+        ],
+      ),
+      child: GrainAuraDecorator(
+        shader: auraShader,
+        time: runtimeFrame.elapsedTimeSec,
+        beatPhase: runtimeFrame.beatPhase,
+        borderRadius: radius,
+      ).decorate(context, stageContent),
+    );
   }
 
-  /// 构建双列等宽的灵宠共鸣台座行。
+  /// 构建双列等宽的开放式灵宠浮空圆台行。
   Widget _buildPedestalRow(BuildContext context, List<KinSpecies> pair) {
     final KinThemeData theme = KinThemeScope.of(context);
     return Row(
@@ -255,7 +303,7 @@ class SanctuaryEnsembleStageWidget extends StatelessWidget {
     );
   }
 
-  /// 构建单座绑定完整状态与回调的灵宠台座卡片。
+  /// 构建单座开放式浮空谐音圆台组件。
   Widget _buildSinglePedestal(KinSpecies species) {
     final KinCompanionState companion = sanctuaryState.companionOf(species);
     final int hatchCost = SanctuaryCatalog.hatchCostFor(species);
@@ -284,27 +332,23 @@ class SanctuaryEnsembleStageWidget extends StatelessWidget {
   }
 }
 
-/// 谐音温室穹顶拱廊、圆形剧场台座地辉与五线谱声波彩带绘制器。
+/// 轻盈通透的温室地面双层椭圆共鸣环与层间五线谱金丝流带绘制器（绝不遮挡底层手绘温室全景）。
 class _ConservatoryStageBackdropPainter extends CustomPainter {
-  /// 构造谐音温室舞台插画背景绘制器。
+  /// 构造极简通透的温室地面光环与五线谱流带绘制器。
   const _ConservatoryStageBackdropPainter({
     required this.primaryColor,
     required this.accentColor,
-    required this.borderColor,
     required this.beatPhase,
     required this.time,
     required this.isPlaying,
     required this.isLight,
   });
 
-  /// 温室天窗主金辉色调。
+  /// 鎏金主色调。
   final Color primaryColor;
 
-  /// 五线谱声波辅共鸣色调。
+  /// 共鸣辅色调。
   final Color accentColor;
-
-  /// 穹顶拱肋结构线颜色。
-  final Color borderColor;
 
   /// 当前节拍归一化相位。
   final double beatPhase;
@@ -325,73 +369,44 @@ class _ConservatoryStageBackdropPainter extends CustomPainter {
     }
     final double w = size.width;
     final double h = size.height;
-    final double pulse = isPlaying ? math.exp(-3.6 * (beatPhase % 1.0)) : 0.2;
+    final double pulse = isPlaying ? math.exp(-3.8 * (beatPhase % 1.0)) : 0.16;
 
-    // 1. 顶部穹顶暖光天窗散射光场
-    final Offset domeOrigin = Offset(w * 0.5, h * 0.08);
-    final double domeRadius = math.max(w, h) * 0.78;
-    canvas.drawCircle(
-      domeOrigin,
-      domeRadius,
-      Paint()
-        ..shader = ui.Gradient.radial(
-          domeOrigin,
-          domeRadius,
-          <Color>[
-            primaryColor.withValues(
-              alpha: (isLight ? 0.14 : 0.18) + 0.05 * pulse,
-            ),
-            accentColor.withValues(alpha: isLight ? 0.06 : 0.08),
-            primaryColor.withValues(alpha: 0.0),
-          ],
-          const <double>[0.0, 0.52, 1.0],
-        ),
+    // 1. 极其通透的地面双椭圆剧场共鸣环
+    final Rect outerDais = Rect.fromCenter(
+      center: Offset(w * 0.5, h * 0.57),
+      width: w * 0.90,
+      height: h * 0.72,
     );
-
-    // 2. 双层哥特植物温室观测拱廊肋架
-    final Paint archPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
-      ..color = primaryColor.withValues(alpha: isLight ? 0.24 : 0.22);
-    final Path outerArch = Path()
-      ..moveTo(w * 0.04, h * 0.52)
-      ..quadraticBezierTo(w * 0.06, h * 0.05, w * 0.5, h * 0.03)
-      ..quadraticBezierTo(w * 0.94, h * 0.05, w * 0.96, h * 0.52);
-    canvas.drawPath(outerArch, archPaint);
-
-    final Path innerArch = Path()
-      ..moveTo(w * 0.14, h * 0.46)
-      ..quadraticBezierTo(w * 0.18, h * 0.11, w * 0.5, h * 0.08)
-      ..quadraticBezierTo(w * 0.82, h * 0.11, w * 0.86, h * 0.46);
-    canvas.drawPath(
-      innerArch,
+    canvas.drawOval(
+      outerDais,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.0
-        ..color = borderColor.withValues(alpha: isLight ? 0.28 : 0.24),
-    );
-
-    // 3. 舞台中央椭圆形共鸣地台光环
-    final Rect daisOval = Rect.fromCenter(
-      center: Offset(w * 0.5, h * 0.56),
-      width: w * 0.88,
-      height: h * 0.66,
-    );
-    canvas.drawOval(
-      daisOval,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.15
-        ..color = accentColor.withValues(
-          alpha: (isLight ? 0.22 : 0.20) + 0.08 * pulse,
+        ..color = primaryColor.withValues(
+          alpha: (isLight ? 0.18 : 0.16) + 0.05 * pulse,
         ),
     );
 
-    // 4. 贯穿上下两排台座之间的五线谱谐音流动声波
+    final Rect innerDais = Rect.fromCenter(
+      center: Offset(w * 0.5, h * 0.57),
+      width: w * 0.64,
+      height: h * 0.48,
+    );
+    canvas.drawOval(
+      innerDais,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.85
+        ..color = accentColor.withValues(
+          alpha: (isLight ? 0.15 : 0.14) + 0.05 * pulse,
+        ),
+    );
+
+    // 2. 上下两排灵宠之间的细腻鎏金五线谱声波丝带
     final double staffCenterY = h * 0.54;
     const int staffLines = 5;
     for (int line = 0; line < staffLines; line++) {
-      final double yOffset = (line - 2) * 4.5;
+      final double yOffset = (line - 2) * 3.8;
       final Path wavePath = Path();
       const int segments = 24;
       for (int s = 0; s <= segments; s++) {
@@ -399,9 +414,9 @@ class _ConservatoryStageBackdropPainter extends CustomPainter {
         final double x = w * t;
         final double envelope = math.sin(t * math.pi);
         final double wave = math.sin(
-              t * math.pi * 3.0 + time * 1.8 + line * 0.45 + beatPhase * 3.14,
+              t * math.pi * 3.0 + time * 1.6 + line * 0.42 + beatPhase * 3.14,
             ) *
-            (4.5 + 3.5 * pulse) *
+            (3.6 + 2.8 * pulse) *
             envelope;
         final double y = staffCenterY + yOffset + wave;
         if (s == 0) {
@@ -415,20 +430,18 @@ class _ConservatoryStageBackdropPainter extends CustomPainter {
         wavePath,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = line == 2 ? 1.35 : 0.95
+          ..strokeWidth = line == 2 ? 1.15 : 0.8
           ..color = staffColor.withValues(
-            alpha: (isLight ? 0.26 : 0.24) + 0.10 * pulse,
+            alpha: (isLight ? 0.22 : 0.20) + 0.08 * pulse,
           ),
       );
     }
 
-    // 五线谱中心谐音星芒锚点
-    final Offset keystone = Offset(w * 0.5, staffCenterY);
+    // 中央金色星芒交汇点
     canvas.drawCircle(
-      keystone,
-      3.2 + 1.4 * pulse,
-      Paint()
-        ..color = primaryColor.withValues(alpha: isLight ? 0.45 : 0.52),
+      Offset(w * 0.5, staffCenterY),
+      2.4 + 1.1 * pulse,
+      Paint()..color = primaryColor.withValues(alpha: isLight ? 0.38 : 0.44),
     );
   }
 
@@ -438,17 +451,18 @@ class _ConservatoryStageBackdropPainter extends CustomPainter {
         oldDelegate.time != time ||
         oldDelegate.isPlaying != isPlaying ||
         oldDelegate.isLight != isLight ||
-        oldDelegate.primaryColor != primaryColor;
+        oldDelegate.primaryColor != primaryColor ||
+        oldDelegate.accentColor != accentColor;
   }
 }
 
-/// 单只音律灵宠的温室壁龛互动台座与紧凑触感声部胶囊卡片。
+/// 单只音律灵宠的开放式浮空谐音雕塑圆台组件（无厚重不透明方框）。
 ///
-/// 【职责说明】已解锁时渲染高对比星盘刻度光环、120Hz 灵宠精灵、速度敏感抚摸热区及紧凑 >=48dp 热区的触感 Mute/Solo 胶囊；未解锁时渲染呼吸发光灵蛋与碎片孵化胶囊。
+/// 【职责说明】移除传统封闭边框盒，令手绘灵宠 `KinSpriteAvatar` 自由悬浮于鎏金镶边发光共鸣圆台之上；顶部配磨砂琉璃铭牌胶囊，底部配 >=48dp 热区的 25dp 精致半透声部微胶囊。
 /// 【设计模式】状态化交互视图组件（Stateful Interactive Widget）。
-/// 【设计原则】单一职责原则（SRP）与无障碍触控原则（所有按钮最小物理热区 >= 48x48dp，视觉紧凑且宽屏绝不拉伸成宽条）。
+/// 【设计原则】单一职责原则（SRP）与无障碍触控原则（所有交互控件物理热区 >= 48x48dp，深浅双极背景对比度 >= 4.5:1）。
 class SanctuaryPedestalTile extends StatefulWidget {
-  /// 创建单座灵宠温室壁龛互动台座。
+  /// 创建单座开放式浮空灵宠谐音圆台。
   const SanctuaryPedestalTile({
     required this.companion,
     required this.isSelected,
@@ -522,7 +536,7 @@ class SanctuaryPedestalTile extends StatefulWidget {
   /// 抚摸指针抬起或取消时的落盘回调。
   final VoidCallback? onPetEnd;
 
-  /// 是否处于宽屏平板舒展型壁龛尺寸模式。
+  /// 是否处于宽屏平板舒展型舞台尺寸模式。
   final bool expandedStage;
 
   @override
@@ -565,158 +579,204 @@ class _SanctuaryPedestalTileState extends State<SanctuaryPedestalTile> {
     final KinCompanionState kin = widget.companion;
     final Color stemColor =
         SanctuaryVisualBridge.stemAuraColor(kin.species, theme);
-    final Color borderColor = widget.isSelected
-        ? theme.colors.primary
-        : Color.lerp(theme.colors.borderStrong, stemColor, 0.32)!;
-    final double stageStackHeight = widget.expandedStage ? 142.0 : 112.0;
-    final double alcoveHeight = widget.expandedStage ? 110.0 : 84.0;
+    final double stageStackHeight = widget.expandedStage ? 144.0 : 114.0;
+    final double alcoveHeight = widget.expandedStage ? 114.0 : 88.0;
 
-    final Color tileSurface = theme.isLight
-        ? Color.lerp(
-            theme.colors.surface,
-            stemColor,
-            widget.isSelected ? 0.08 : 0.04,
-          )!
-        : Color.lerp(
-            theme.colors.surfaceElevated,
-            stemColor,
-            widget.isSelected ? 0.12 : 0.05,
-          )!
-            .withValues(alpha: 0.90);
+    final Color namePlateBg = theme.isLight
+        ? (widget.isSelected
+            ? const Color(0xE6FFFDF6)
+            : const Color(0xCCFFFDF9))
+        : (widget.isSelected
+            ? const Color(0xBD121B33)
+            : const Color(0x9A0B1122));
+    final Color namePlateBorder = widget.isSelected
+        ? theme.colors.primary.withValues(alpha: 0.90)
+        : Color.lerp(theme.colors.borderStrong, stemColor, 0.36)!
+            .withValues(alpha: theme.isLight ? 0.58 : 0.48);
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: tileSurface,
-        borderRadius: BorderRadius.circular(theme.surface.cardRadius - 2.0),
-        border: Border.all(
-          color: borderColor,
-          width: widget.isSelected
-              ? theme.surface.strongStrokeWidth
-              : theme.surface.strokeWidth,
-        ),
+    final Widget openPedestalColumn = Padding(
+      padding: EdgeInsets.fromLTRB(
+        3.0,
+        widget.expandedStage ? 4.0 : 2.0,
+        3.0,
+        widget.expandedStage ? 4.0 : 1.0,
       ),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          7.0,
-          widget.expandedStage ? 7.0 : 5.0,
-          7.0,
-          widget.expandedStage ? 6.0 : 3.0,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: widget.onSelect,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      SizedBox(
-                        width: 7.0,
-                        height: 7.0,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: widget.isAudible
-                                ? stemColor
-                                : theme.colors.inkMuted.withValues(alpha: 0.45),
-                            shape: BoxShape.circle,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onSelect,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: namePlateBg,
+                borderRadius: BorderRadius.circular(11.0),
+                border: Border.all(
+                  color: namePlateBorder,
+                  width: widget.isSelected ? 1.45 : 0.95,
+                ),
+                boxShadow: widget.isSelected
+                    ? <BoxShadow>[
+                        BoxShadow(
+                          color: theme.colors.glowPrimary.withValues(
+                            alpha: theme.isLight ? 0.16 : 0.26,
+                          ),
+                          blurRadius: 10.0,
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 7.0,
+                  vertical: 3.5,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        SizedBox(
+                          width: 7.0,
+                          height: 7.0,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: widget.isAudible
+                                  ? stemColor
+                                  : theme.colors.inkMuted
+                                      .withValues(alpha: 0.45),
+                              shape: BoxShape.circle,
+                              boxShadow: widget.isAudible
+                                  ? <BoxShadow>[
+                                      BoxShadow(
+                                        color: stemColor.withValues(
+                                          alpha: 0.55,
+                                        ),
+                                        blurRadius: 5.0,
+                                      ),
+                                    ]
+                                  : null,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 5.0),
-                      Expanded(
+                        const SizedBox(width: 5.0),
+                        Expanded(
+                          child: Text(
+                            kin.unlocked
+                                ? kin.customName
+                                : '${kin.species.displayName} Egg',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.typography.label.copyWith(
+                              fontSize: 13.0,
+                              color: theme.colors.inkPrimary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4.0),
+                        KinBadge(
+                          label: kin.unlocked ? 'Lv.${kin.level}' : 'Locked',
+                          tone: kin.unlocked
+                              ? (widget.isSelected
+                                  ? KinBadgeTone.primary
+                                  : KinBadgeTone.accent)
+                              : KinBadgeTone.neutral,
+                          compact: true,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 1.0),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
                         child: Text(
                           kin.unlocked
-                              ? kin.customName
-                              : '${kin.species.displayName} Egg',
+                              ? 'Ch${kin.species.midiChannel + 1} · ${kin.species.instrumentName} · ${kin.evolutionTier.displayName}'
+                              : 'Ch${kin.species.midiChannel + 1} · ${kin.species.instrumentName} · Dormant',
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.typography.label.copyWith(
-                            fontSize: 13.5,
+                          style: theme.typography.caption.copyWith(
+                            fontSize: 10.2,
+                            letterSpacing: 0.18,
+                            color: theme.colors.inkSecondary,
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: 4.0),
-                      KinBadge(
-                        label: kin.unlocked ? 'Lv.${kin.level}' : 'Locked',
-                        tone: kin.unlocked
-                            ? (widget.isSelected
-                                ? KinBadgeTone.primary
-                                : KinBadgeTone.accent)
-                            : KinBadgeTone.neutral,
-                        compact: true,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 1.5),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        kin.unlocked
-                            ? 'Ch${kin.species.midiChannel + 1} · ${kin.species.instrumentName} · ${kin.evolutionTier.displayName}'
-                            : 'Ch${kin.species.midiChannel + 1} · ${kin.species.instrumentName} · Dormant',
-                        maxLines: 1,
-                        style: theme.typography.caption.copyWith(
-                          fontSize: 10.5,
-                          letterSpacing: 0.2,
-                          color: theme.colors.inkSecondary,
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 2.0),
-            SizedBox(
-              height: stageStackHeight,
-              child: Stack(
-                children: <Widget>[
-                  Positioned(
-                    left: 0.0,
-                    right: 0.0,
-                    top: 0.0,
-                    height: alcoveHeight,
-                    child: kin.unlocked
-                        ? _buildUnlockedPetZone(
-                            theme: theme,
-                            kin: kin,
-                            stemColor: stemColor,
-                            zoneHeight: alcoveHeight,
-                          )
-                        : _buildLockedEggZone(
-                            theme: theme,
-                            kin: kin,
-                            stemColor: stemColor,
-                            zoneHeight: alcoveHeight,
-                          ),
-                  ),
-                  Positioned(
-                    left: 0.0,
-                    right: 0.0,
-                    bottom: 0.0,
-                    height: 48.0,
-                    child: kin.unlocked
-                        ? _buildCompactAudioPillBar(theme, kin, stemColor)
-                        : _buildCompactHatchPillBar(theme, kin),
-                  ),
-                ],
-              ),
+          ),
+          const SizedBox(height: 1.0),
+          SizedBox(
+            height: stageStackHeight,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: <Widget>[
+                Positioned(
+                  left: 0.0,
+                  right: 0.0,
+                  top: 0.0,
+                  height: alcoveHeight,
+                  child: kin.unlocked
+                      ? _buildUnlockedPetZone(
+                          theme: theme,
+                          kin: kin,
+                          stemColor: stemColor,
+                          zoneHeight: alcoveHeight,
+                        )
+                      : _buildLockedEggZone(
+                          theme: theme,
+                          kin: kin,
+                          stemColor: stemColor,
+                          zoneHeight: alcoveHeight,
+                        ),
+                ),
+                Positioned(
+                  left: 0.0,
+                  right: 0.0,
+                  bottom: 0.0,
+                  height: 48.0,
+                  child: kin.unlocked
+                      ? _buildCompactAudioPillBar(theme, kin, stemColor)
+                      : _buildCompactHatchPillBar(theme, kin),
+                ),
+              ],
             ),
+          ),
+        ],
+      ),
+    );
+
+    if (!widget.isSelected) {
+      return openPedestalColumn;
+    }
+
+    // 选中态仅叠加柔和径向聚光追光，绝不使用封闭不透明方盒墙
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: const Alignment(0.0, 0.08),
+          radius: 0.72,
+          colors: <Color>[
+            theme.colors.primary.withValues(
+              alpha: theme.isLight ? 0.18 : 0.20,
+            ),
+            stemColor.withValues(alpha: theme.isLight ? 0.07 : 0.09),
+            const Color(0x00000000),
           ],
+          stops: const <double>[0.0, 0.55, 1.0],
         ),
       ),
+      child: openPedestalColumn,
     );
   }
 
-  /// 构建底部紧凑型双声部触感胶囊控制栏（视觉高度 26dp、真实触控热区 >=48x48dp，宽屏不横向暴涨）。
+  /// 构建圆台下方的磨砂琉璃声部微胶囊控制栏（视觉高度 25dp、真实触控热区 >=48x48dp）。
   Widget _buildCompactAudioPillBar(
     KinThemeData theme,
     KinCompanionState kin,
@@ -731,7 +791,7 @@ class _SanctuaryPedestalTileState extends State<SanctuaryPedestalTile> {
             constraints: const BoxConstraints(
               minWidth: 48.0,
               minHeight: 48.0,
-              maxWidth: 96.0,
+              maxWidth: 92.0,
             ),
             child: _PedestalTactilePill(
               key: ValueKey<String>('sanctuary_mute_${kin.species.id}'),
@@ -753,7 +813,7 @@ class _SanctuaryPedestalTileState extends State<SanctuaryPedestalTile> {
             constraints: const BoxConstraints(
               minWidth: 48.0,
               minHeight: 48.0,
-              maxWidth: 92.0,
+              maxWidth: 88.0,
             ),
             child: _PedestalTactilePill(
               key: ValueKey<String>('sanctuary_solo_${kin.species.id}'),
@@ -772,7 +832,7 @@ class _SanctuaryPedestalTileState extends State<SanctuaryPedestalTile> {
     );
   }
 
-  /// 构建未解锁灵蛋底部的紧凑型孵化触感胶囊（真实触控热区 >=48x48dp）。
+  /// 构建未解锁灵蛋下方的磨砂琉璃孵化微胶囊（真实触控热区 >=48x48dp）。
   Widget _buildCompactHatchPillBar(
     KinThemeData theme,
     KinCompanionState kin,
@@ -782,7 +842,7 @@ class _SanctuaryPedestalTileState extends State<SanctuaryPedestalTile> {
         constraints: const BoxConstraints(
           minWidth: 48.0,
           minHeight: 48.0,
-          maxWidth: 148.0,
+          maxWidth: 144.0,
         ),
         child: _PedestalTactilePill(
           key: ValueKey<String>('sanctuary_hatch_${kin.species.id}'),
@@ -801,14 +861,14 @@ class _SanctuaryPedestalTileState extends State<SanctuaryPedestalTile> {
     );
   }
 
-  /// 构建支持点击切换与拖拽抚摸的活体灵宠温室壁龛画布。
+  /// 构建开放式鎏金谐音雕塑圆台与悬浮 `KinSpriteAvatar` 抚摸舞台。
   Widget _buildUnlockedPetZone({
     required KinThemeData theme,
     required KinCompanionState kin,
     required Color stemColor,
     required double zoneHeight,
   }) {
-    final double spriteSize = widget.expandedStage ? 98.0 : 78.0;
+    final double spriteSize = widget.expandedStage ? 108.0 : 86.0;
     return Semantics(
       label: 'Pet ${kin.customName}',
       child: Listener(
@@ -825,11 +885,12 @@ class _SanctuaryPedestalTileState extends State<SanctuaryPedestalTile> {
             height: zoneHeight,
             child: Stack(
               fit: StackFit.expand,
+              clipBehavior: Clip.none,
               children: <Widget>[
                 CustomPaint(
                   painter: _InstrumentWaveAuraPainter(
                     auraColor: stemColor,
-                    borderColor: theme.colors.borderStrong,
+                    brassColor: theme.colors.primary,
                     beatPhase: widget.beatPhase,
                     stemGlow: widget.stemGlow,
                     isAudible: widget.isAudible,
@@ -837,25 +898,23 @@ class _SanctuaryPedestalTileState extends State<SanctuaryPedestalTile> {
                     isLight: theme.isLight,
                   ),
                 ),
-                Center(
-                  child: SizedBox(
-                    width: spriteSize,
-                    height: spriteSize,
-                    child: CustomPaint(
-                      painter: KinCreaturePainter(
-                        species: SanctuaryVisualBridge.toVisualSpecies(
-                          kin.species,
-                        ),
-                        evolutionTier: SanctuaryVisualBridge.toTierIndex(
-                          kin.evolutionTier,
-                        ),
-                        mood: SanctuaryVisualBridge.toVisualMood(kin.mood),
-                        beatPhase: widget.isAudible ? widget.beatPhase : 0.0,
-                        petOffset: widget.petOffset,
-                        time: widget.elapsedTimeSec,
-                        isLight: theme.isLight,
-                      ),
+                Align(
+                  alignment: const Alignment(0.0, -0.32),
+                  child: KinSpriteAvatar(
+                    species: SanctuaryVisualBridge.toVisualSpecies(
+                      kin.species,
                     ),
+                    size: spriteSize,
+                    tierIndex: SanctuaryVisualBridge.toTierIndex(
+                      kin.evolutionTier,
+                    ),
+                    mood: SanctuaryVisualBridge.toVisualMood(kin.mood),
+                    beatPhase: widget.isAudible ? widget.beatPhase : 0.0,
+                    stemGlow: widget.isAudible ? widget.stemGlow : 0.0,
+                    petOffset: widget.petOffset,
+                    accentColor: stemColor,
+                    dimmed: !widget.isAudible,
+                    showEvolutionHalo: true,
                   ),
                 ),
                 if (widget.particles.isNotEmpty)
@@ -876,7 +935,7 @@ class _SanctuaryPedestalTileState extends State<SanctuaryPedestalTile> {
     );
   }
 
-  /// 构建尚未解锁灵宠的发光脉动灵蛋画布。
+  /// 构建悬浮于沉睡古铜石质圆台之上的水晶节拍灵蛋画布。
   Widget _buildLockedEggZone({
     required KinThemeData theme,
     required KinCompanionState kin,
@@ -892,6 +951,7 @@ class _SanctuaryPedestalTileState extends State<SanctuaryPedestalTile> {
         child: CustomPaint(
           painter: _LuminantKinEggPainter(
             shellAccent: stemColor,
+            brassColor: theme.colors.primary,
             outlineColor: theme.colors.borderStrong,
             beatPhase: widget.beatPhase,
             time: widget.elapsedTimeSec,
@@ -904,21 +964,21 @@ class _SanctuaryPedestalTileState extends State<SanctuaryPedestalTile> {
   }
 }
 
-/// 台座底部紧凑触感胶囊语义色调。
+/// 台座底部磨砂微胶囊语义色调。
 enum _AudioPillTone {
-  /// 常态次级混音胶囊。
+  /// 常态半透磨砂琉璃胶囊。
   neutral,
 
-  /// 独奏或可孵化主强调激活胶囊。
+  /// 独奏或可孵化鎏金激活胶囊。
   primaryActive,
 
-  /// 已静音警示红激活胶囊。
+  /// 已静音绯红激活胶囊。
   dangerActive,
 }
 
-/// 台座底部 >=48dp 物理触控热区、26dp 视觉胶囊高度的精致声部控制按钮。
+/// 圆台下方 >=48dp 物理触控热区、25dp 视觉高度的精致磨砂琉璃声部微胶囊。
 class _PedestalTactilePill extends StatefulWidget {
-  /// 构造台座紧凑触感声部控制胶囊。
+  /// 构造圆台磨砂琉璃声部控制微胶囊。
   const _PedestalTactilePill({
     required this.label,
     required this.semanticLabel,
@@ -968,14 +1028,23 @@ class _PedestalTactilePillState extends State<_PedestalTactilePill> {
     final KinColorTokens c = theme.colors;
 
     final (Color bg, Color fg, Color border) = switch (widget.tone) {
-      _AudioPillTone.primaryActive => (c.primary, c.onPrimary, c.primary),
-      _AudioPillTone.dangerActive => (c.danger, c.onDanger, c.danger),
+      _AudioPillTone.primaryActive => (
+          c.primary.withValues(alpha: 0.94),
+          c.onPrimary,
+          c.primary,
+        ),
+      _AudioPillTone.dangerActive => (
+          c.danger.withValues(alpha: 0.92),
+          c.onDanger,
+          c.danger,
+        ),
       _AudioPillTone.neutral => (
           theme.isLight
-              ? c.surface
-              : c.canvas.withValues(alpha: 0.78),
+              ? const Color(0xCCFFFDF8)
+              : const Color(0x9C0C1326),
           c.inkPrimary,
-          Color.lerp(c.borderStrong, widget.accentColor, 0.35)!,
+          Color.lerp(c.borderStrong, widget.accentColor, 0.42)!
+              .withValues(alpha: theme.isLight ? 0.65 : 0.56),
         ),
     };
 
@@ -1001,9 +1070,9 @@ class _PedestalTactilePillState extends State<_PedestalTactilePill> {
             child: Align(
               alignment: Alignment.bottomCenter,
               child: Padding(
-                padding: const EdgeInsets.only(bottom: 1.5),
+                padding: const EdgeInsets.only(bottom: 1.0),
                 child: SizedBox(
-                  height: 26.0,
+                  height: 25.0,
                   width: double.infinity,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
@@ -1013,19 +1082,19 @@ class _PedestalTactilePillState extends State<_PedestalTactilePill> {
                       border: Border.all(
                         color: border,
                         width: widget.tone == _AudioPillTone.neutral
-                            ? 1.25
-                            : 1.5,
+                            ? 1.0
+                            : 1.35,
                       ),
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 7.0),
+                      padding: const EdgeInsets.symmetric(horizontal: 6.5),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: <Widget>[
                           if (widget.leadingGlyph != null) ...<Widget>[
                             KinGlyphIcon(
                               glyph: widget.leadingGlyph!,
-                              size: 11.5,
+                              size: 11.0,
                               color: fg,
                             ),
                             const SizedBox(width: 3.5),
@@ -1051,9 +1120,9 @@ class _PedestalTactilePillState extends State<_PedestalTactilePill> {
                               overflow: TextOverflow.ellipsis,
                               style: theme.typography.caption.copyWith(
                                 color: fg,
-                                fontSize: 11.2,
+                                fontSize: 10.8,
                                 fontWeight: FontWeight.w700,
-                                letterSpacing: 0.25,
+                                letterSpacing: 0.22,
                               ),
                             ),
                           ),
@@ -1071,12 +1140,12 @@ class _PedestalTactilePillState extends State<_PedestalTactilePill> {
   }
 }
 
-/// 温室壁龛拱窗、地台底座与高对比双环径向音律刻度盘绘制器。
+/// 位于灵宠足底区域（`centerY ~ height * 0.78`）的雕塑感鎏金镶边发光谐音圆台与上升声波光环绘制器。
 class _InstrumentWaveAuraPainter extends CustomPainter {
-  /// 构造温室壁龛与高对比径向音律刻度盘绘制器。
+  /// 构造雕塑感鎏金发光谐音圆台与声波光环绘制器。
   const _InstrumentWaveAuraPainter({
     required this.auraColor,
-    required this.borderColor,
+    required this.brassColor,
     required this.beatPhase,
     required this.stemGlow,
     required this.isAudible,
@@ -1087,8 +1156,8 @@ class _InstrumentWaveAuraPainter extends CustomPainter {
   /// 灵宠声部专属光环色调。
   final Color auraColor;
 
-  /// 辅助金属刻度边框颜色。
-  final Color borderColor;
+  /// 古铜鎏金圆台包边色调。
+  final Color brassColor;
 
   /// 当前节拍相位（0.0 到 1.0）。
   final double beatPhase;
@@ -1110,69 +1179,89 @@ class _InstrumentWaveAuraPainter extends CustomPainter {
     if (size.isEmpty) {
       return;
     }
-    final Offset center = Offset(size.width * 0.5, size.height * 0.50);
-    final double baseR = math.min(size.width, size.height) * 0.40;
+    final Offset daisCenter = Offset(size.width * 0.5, size.height * 0.78);
+    final double discW = math.min(size.width * 0.78, 132.0);
+    final double discH = math.min(size.height * 0.28, 28.0);
+    final double beatPulse =
+        isAudible ? math.exp(-3.8 * (beatPhase % 1.0)) : 0.0;
+    final double energy = isAudible
+        ? (0.42 + beatPulse * 0.48 + stemGlow * 0.52).clamp(0.0, 1.40)
+        : 0.18;
 
-    // 1. 温室壁龛圆形观测底盘（在 Sunlit Meadow 象牙底上提供温润衬底，令 Vesper/Chime 刻度鲜明跳出）
-    final Color medallionFill = isLight
-        ? Color.lerp(const Color(0xFFE7DFCB), auraColor, 0.16)!
-        : Color.lerp(const Color(0xFF0E1424), auraColor, 0.14)!;
-    canvas.drawCircle(
-      center,
-      baseR * 1.04,
-      Paint()..color = medallionFill.withValues(alpha: isLight ? 0.88 : 0.72),
+    // 1. 圆台底部柔和地面环境辉光
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(daisCenter.dx, daisCenter.dy + 4.0),
+        width: discW * (1.14 + 0.10 * beatPulse),
+        height: discH * 1.45,
+      ),
+      Paint()
+        ..color = auraColor.withValues(
+          alpha: isAudible ? (isLight ? 0.20 : 0.28) : 0.08,
+        )
+        ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 7.0),
     );
-    canvas.drawCircle(
-      center,
-      baseR * 1.05,
+
+    // 2. 雕塑感圆台下沿古铜底座厚度层
+    final Rect lowerLip = Rect.fromCenter(
+      center: Offset(daisCenter.dx, daisCenter.dy + 3.2),
+      width: discW,
+      height: discH,
+    );
+    canvas.drawOval(
+      lowerLip,
+      Paint()
+        ..color = (isLight
+                ? Color.lerp(const Color(0xFFD6C59E), brassColor, 0.36)!
+                : Color.lerp(const Color(0xFF131D36), brassColor, 0.28)!)
+            .withValues(alpha: 0.90),
+    );
+
+    // 3. 发光琉璃圆台顶面（径向宝石光泽）
+    final Rect topDisc = Rect.fromCenter(
+      center: daisCenter,
+      width: discW,
+      height: discH,
+    );
+    final Color coreTint = isLight
+        ? Color.lerp(const Color(0xFFFFFDF7), auraColor, 0.34)!
+        : Color.lerp(const Color(0xFF172544), auraColor, 0.42)!;
+    final Color edgeTint = isLight
+        ? Color.lerp(const Color(0xFFE7DABC), auraColor, 0.24)!
+        : Color.lerp(const Color(0xFF0C1428), auraColor, 0.20)!;
+    canvas.drawOval(
+      topDisc,
+      Paint()
+        ..shader = ui.Gradient.radial(
+          daisCenter,
+          discW * 0.55,
+          <Color>[
+            coreTint.withValues(alpha: isAudible ? 0.92 : 0.62),
+            edgeTint.withValues(alpha: isAudible ? 0.88 : 0.58),
+          ],
+        ),
+    );
+
+    // 4. 古铜金丝外镶边与内层谐音刻环
+    canvas.drawOval(
+      topDisc,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = isSelected ? 2.0 : 1.35
+        ..color = (isSelected ? brassColor : Color.lerp(brassColor, auraColor, 0.5)!)
+            .withValues(alpha: isAudible ? 0.88 : 0.42),
+    );
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: daisCenter,
+        width: discW * 0.68,
+        height: discH * 0.64,
+      ),
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.0
-        ..color = borderColor.withValues(alpha: isLight ? 0.34 : 0.26),
-    );
-
-    // 2. 灵宠脚下椭圆形温室共鸣石台底座
-    final Rect plinthRect = Rect.fromCenter(
-      center: Offset(center.dx, size.height * 0.86),
-      width: baseR * 1.85,
-      height: baseR * 0.38,
-    );
-    canvas.drawOval(
-      plinthRect,
-      Paint()
         ..color = auraColor.withValues(
-          alpha: isAudible ? (isLight ? 0.24 : 0.26) : 0.10,
-        ),
-    );
-    canvas.drawOval(
-      plinthRect,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2
-        ..color = auraColor.withValues(
-          alpha: isAudible ? (isLight ? 0.62 : 0.50) : 0.24,
-        ),
-    );
-
-    // 3. 高对比双层同心星盘刻度圈（即使静音也保留清晰星盘结构）
-    canvas.drawCircle(
-      center,
-      baseR * 0.72,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = isLight ? 1.35 : 1.1
-        ..color = auraColor.withValues(
-          alpha: isAudible ? (isLight ? 0.44 : 0.34) : (isLight ? 0.26 : 0.18),
-        ),
-    );
-    canvas.drawCircle(
-      center,
-      baseR,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = isSelected ? 2.2 : (isLight ? 1.9 : 1.5)
-        ..color = auraColor.withValues(
-          alpha: isAudible ? (isLight ? 0.76 : 0.56) : (isLight ? 0.35 : 0.24),
+          alpha: isAudible ? (isLight ? 0.72 : 0.68) : 0.26,
         ),
     );
 
@@ -1180,52 +1269,50 @@ class _InstrumentWaveAuraPainter extends CustomPainter {
       return;
     }
 
-    final double beatPulse = math.exp(-3.8 * (beatPhase % 1.0));
-    final double energy = (0.38 + beatPulse * 0.46 + stemGlow * 0.55).clamp(
-      0.0,
-      1.38,
-    );
-
-    // 4. 节拍扩散声波外环
-    final double expandingR = baseR * (0.94 + 0.34 * (beatPhase % 1.0));
-    canvas.drawCircle(
-      center,
-      expandingR,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = isLight ? 2.1 : 1.8
-        ..color = auraColor.withValues(
-          alpha: ((1.0 - (beatPhase % 1.0)) * (isLight ? 0.68 : 0.58))
-              .clamp(0.0, 1.0),
+    // 5. 自圆台向上升腾的双层椭圆音律能量光环与物种声波纹
+    final double phase = beatPhase % 1.0;
+    for (int ring = 0; ring < 2; ring++) {
+      final double ringPhase = (phase + ring * 0.5) % 1.0;
+      final double liftY = daisCenter.dy - ringPhase * (size.height * 0.40);
+      final double scaleW = 0.84 + 0.28 * math.sin(ringPhase * math.pi);
+      final double alpha =
+          ((1.0 - ringPhase) * (isLight ? 0.52 : 0.58) * energy)
+              .clamp(0.0, 0.82);
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(daisCenter.dx, liftY),
+          width: discW * scaleW,
+          height: discH * scaleW * 0.82,
         ),
-    );
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = ring == 0 ? 1.6 : 1.15
+          ..color = (ring == 0 ? auraColor : brassColor)
+              .withValues(alpha: alpha),
+      );
+    }
 
-    // 5. 20 根高对比径向均衡器刻度辐条（在浅色象牙主题下提升至 0.88 不透明度与 2.2 线宽）
-    const int barCount = 20;
-    final Paint spokePaint = Paint()
+    // 6. 圆台外缘 10 簇精致音律谐振短芒
+    const int crownTicks = 10;
+    final Paint tickPaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = isLight ? 2.2 : 1.9
+      ..strokeWidth = isLight ? 1.8 : 1.6
       ..strokeCap = StrokeCap.round
-      ..color = auraColor.withValues(alpha: isLight ? 0.88 : 0.72);
-
-    for (int i = 0; i < barCount; i++) {
-      final double angle = (i / barCount) * math.pi * 2.0;
-      final bool isCardinal = i % 5 == 0;
-      final double harmonic =
-          0.5 + 0.5 * math.sin(angle * 3.0 + beatPhase * 6.28);
-      final double inner = baseR * (isCardinal ? 0.82 : 0.89);
-      final double outer =
-          baseR + (3.2 + (isCardinal ? 8.5 : 6.8) * harmonic * energy);
+      ..color = auraColor.withValues(alpha: isLight ? 0.82 : 0.76);
+    for (int i = 0; i < crownTicks; i++) {
+      final double a = math.pi * (i / (crownTicks - 1));
+      final double rx = discW * 0.50;
+      final double ry = discH * 0.50;
+      final Offset basePt = Offset(
+        daisCenter.dx + math.cos(a) * rx,
+        daisCenter.dy + math.sin(a) * ry * 0.75,
+      );
+      final double hBar =
+          (2.5 + 5.5 * (0.5 + 0.5 * math.sin(a * 3.0 + phase * 6.28)) * energy);
       canvas.drawLine(
-        Offset(
-          center.dx + math.cos(angle) * inner,
-          center.dy + math.sin(angle) * inner,
-        ),
-        Offset(
-          center.dx + math.cos(angle) * outer,
-          center.dy + math.sin(angle) * outer,
-        ),
-        spokePaint,
+        basePt,
+        Offset(basePt.dx, basePt.dy - hBar),
+        tickPaint,
       );
     }
   }
@@ -1233,7 +1320,7 @@ class _InstrumentWaveAuraPainter extends CustomPainter {
   @override
   bool shouldRepaint(_InstrumentWaveAuraPainter oldDelegate) {
     return oldDelegate.auraColor != auraColor ||
-        oldDelegate.borderColor != borderColor ||
+        oldDelegate.brassColor != brassColor ||
         oldDelegate.beatPhase != beatPhase ||
         oldDelegate.stemGlow != stemGlow ||
         oldDelegate.isAudible != isAudible ||
@@ -1265,7 +1352,7 @@ class _PettingParticleOverlayPainter extends CustomPainter {
     if (size.isEmpty || particles.isEmpty) {
       return;
     }
-    final Offset origin = Offset(size.width * 0.5, size.height * 0.45);
+    final Offset origin = Offset(size.width * 0.5, size.height * 0.42);
     for (final PettingSparkParticle p in particles) {
       final double fade = (1.0 - p.progress).clamp(0.0, 1.0);
       final Offset c = origin + p.position;
@@ -1326,11 +1413,12 @@ class _PettingParticleOverlayPainter extends CustomPainter {
   }
 }
 
-/// 未解锁音律灵宠的发光脉动蛋体绘制器。
+/// 悬浮于沉睡古铜石台之上的发光水晶节拍灵蛋与星尘微粒绘制器。
 class _LuminantKinEggPainter extends CustomPainter {
-  /// 构造发光脉动灵宠蛋体绘制器。
+  /// 构造沉睡古铜圆台与发光水晶节拍灵蛋绘制器。
   const _LuminantKinEggPainter({
     required this.shellAccent,
+    required this.brassColor,
     required this.outlineColor,
     required this.beatPhase,
     required this.time,
@@ -1340,6 +1428,9 @@ class _LuminantKinEggPainter extends CustomPainter {
 
   /// 蛋体裂纹与符文辉光色。
   final Color shellAccent;
+
+  /// 古铜石台镶边金辉色。
+  final Color brassColor;
 
   /// 蛋壳描边线条颜色。
   final Color outlineColor;
@@ -1361,39 +1452,83 @@ class _LuminantKinEggPainter extends CustomPainter {
     if (size.isEmpty) {
       return;
     }
-    final double unit = math.min(size.width, size.height) * 0.42;
+    final double unit = math.min(size.width, size.height) * 0.39;
     final double pulse = math.exp(-4.0 * (beatPhase % 1.0));
-    final double wobble = readyToHatch ? math.sin(time * 6.5) * 0.07 : 0.0;
-    final Offset center = Offset(size.width * 0.5, size.height * 0.52);
-
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(center.dx, size.height * 0.86),
-        width: unit * 1.25,
-        height: unit * 0.28,
-      ),
-      Paint()
-        ..color = outlineColor.withValues(alpha: isLight ? 0.26 : 0.36),
+    final double wobble = readyToHatch ? math.sin(time * 6.2) * 0.06 : 0.0;
+    final Offset daisCenter = Offset(size.width * 0.5, size.height * 0.80);
+    final double discW = math.min(size.width * 0.74, 124.0);
+    final double discH = math.min(size.height * 0.25, 24.0);
+    final Offset eggCenter = Offset(
+      size.width * 0.5,
+      size.height * 0.45 + math.sin(time * 2.2) * 2.0,
     );
 
+    // 1. 沉睡石质古铜圆台底座
+    final Rect daisRect = Rect.fromCenter(
+      center: daisCenter,
+      width: discW,
+      height: discH,
+    );
+    canvas.drawOval(
+      daisRect.shift(const Offset(0.0, 2.5)),
+      Paint()
+        ..color = (isLight
+                ? const Color(0xFFCEC2A8)
+                : const Color(0xFF10182C))
+            .withValues(alpha: 0.85),
+    );
+    canvas.drawOval(
+      daisRect,
+      Paint()
+        ..color = (isLight
+                ? Color.lerp(const Color(0xFFF3ECE0), shellAccent, 0.14)!
+                : Color.lerp(const Color(0xFF1A243E), shellAccent, 0.18)!)
+            .withValues(alpha: 0.86),
+    );
+    canvas.drawOval(
+      daisRect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.25
+        ..color = (readyToHatch ? brassColor : outlineColor)
+            .withValues(alpha: readyToHatch ? 0.82 : 0.48),
+    );
+
+    // 2. 水晶蛋体呼吸光晕与环绕星尘微粒
     if (readyToHatch) {
       canvas.drawCircle(
-        center,
-        unit * (0.92 + 0.14 * pulse),
+        eggCenter,
+        unit * (0.98 + 0.14 * pulse),
         Paint()
-          ..color = shellAccent.withValues(alpha: isLight ? 0.24 : 0.30)
-          ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 9.0),
+          ..color = shellAccent.withValues(alpha: isLight ? 0.26 : 0.34)
+          ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 9.5),
+      );
+    }
+    for (int m = 0; m < 4; m++) {
+      final double ma = time * 1.1 + m * (math.pi * 0.5);
+      final Offset mote = Offset(
+        eggCenter.dx + math.cos(ma) * unit * 0.92,
+        eggCenter.dy + math.sin(ma * 1.3) * unit * 0.42,
+      );
+      canvas.drawCircle(
+        mote,
+        readyToHatch ? 2.0 : 1.3,
+        Paint()
+          ..color = (m.isEven ? shellAccent : brassColor).withValues(
+            alpha: readyToHatch ? (0.55 + 0.35 * pulse) : 0.30,
+          ),
       );
     }
 
+    // 3. 悬浮棱面水晶节拍蛋体
     canvas.save();
-    canvas.translate(center.dx, center.dy);
+    canvas.translate(eggCenter.dx, eggCenter.dy);
     canvas.rotate(wobble);
     final double scale = 1.0 + (readyToHatch ? pulse * 0.05 : pulse * 0.02);
     canvas.scale(scale, scale);
 
     final Path eggPath = Path()
-      ..moveTo(0.0, -unit * 0.88)
+      ..moveTo(0.0, -unit * 0.90)
       ..cubicTo(
         unit * 0.68,
         -unit * 0.72,
@@ -1409,39 +1544,41 @@ class _LuminantKinEggPainter extends CustomPainter {
         -unit * 0.68,
         -unit * 0.72,
         0.0,
-        -unit * 0.88,
+        -unit * 0.90,
       )
       ..close();
 
-    final Color shellLight =
-        isLight ? const Color(0xFFFFFCF5) : const Color(0xFF283455);
-    final Color shellDeep =
-        isLight ? const Color(0xFFE2D8BF) : const Color(0xFF151C30);
+    final Color shellLight = isLight
+        ? const Color(0xFFFFFEFA)
+        : Color.lerp(const Color(0xFF33436E), shellAccent, 0.28)!;
+    final Color shellDeep = isLight
+        ? Color.lerp(const Color(0xFFE6DEC9), shellAccent, 0.22)!
+        : const Color(0xFF141C32);
 
     canvas.drawPath(
       eggPath,
       Paint()
         ..shader = ui.Gradient.radial(
-          Offset(-unit * 0.2, -unit * 0.25),
-          unit * 1.3,
+          Offset(-unit * 0.22, -unit * 0.26),
+          unit * 1.32,
           <Color>[shellLight, shellDeep],
         ),
     );
-
     canvas.drawPath(
       eggPath,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = readyToHatch ? 2.2 : 1.6
-        ..color = readyToHatch ? shellAccent : outlineColor,
+        ..strokeWidth = readyToHatch ? 2.1 : 1.5
+        ..color = readyToHatch ? brassColor : outlineColor,
     );
 
+    // 水晶棱面高光与谐音脉络
     final Path crack = Path()
-      ..moveTo(-unit * 0.22, -unit * 0.26)
-      ..lineTo(-unit * 0.04, -unit * 0.05)
-      ..lineTo(unit * 0.14, -unit * 0.16)
-      ..lineTo(unit * 0.04, unit * 0.18)
-      ..lineTo(unit * 0.24, unit * 0.34);
+      ..moveTo(-unit * 0.20, -unit * 0.28)
+      ..lineTo(-unit * 0.02, -unit * 0.05)
+      ..lineTo(unit * 0.16, -unit * 0.16)
+      ..lineTo(unit * 0.03, unit * 0.18)
+      ..lineTo(unit * 0.22, unit * 0.36);
     canvas.drawPath(
       crack,
       Paint()
@@ -1450,7 +1587,7 @@ class _LuminantKinEggPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
         ..color = shellAccent.withValues(
-          alpha: readyToHatch ? (0.78 + 0.22 * pulse) : 0.52,
+          alpha: readyToHatch ? (0.82 + 0.18 * pulse) : 0.54,
         ),
     );
 
@@ -1460,6 +1597,7 @@ class _LuminantKinEggPainter extends CustomPainter {
   @override
   bool shouldRepaint(_LuminantKinEggPainter oldDelegate) {
     return oldDelegate.shellAccent != shellAccent ||
+        oldDelegate.brassColor != brassColor ||
         oldDelegate.outlineColor != outlineColor ||
         oldDelegate.beatPhase != beatPhase ||
         oldDelegate.time != time ||

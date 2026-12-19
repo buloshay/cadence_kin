@@ -10,11 +10,11 @@ import '../../../core/core.dart';
 import '../../../design_system/design_system.dart';
 import '../sanctuary.dart';
 
-/// 音律灵宠庇护所主页面组件。
+/// 音律灵宠庇护所全屏透景温室主页面组件。
 ///
-/// 【职责说明】组装紧凑顶栏碎片与 Undo/Redo 控制、四声部谐音温室合奏舞台、iPhone 首屏零截断伙伴属性与三工坊入口，以及 `width >= 760` iPad 原生 54:46 双栏温室展示台与全屏进化庆典仪式。
+/// 【职责说明】以跨安全区全出血手绘温室背景（`KinAssetCatalog.sanctuaryBackdrop`）与校准透光渐变遮罩为基底，组装开放式琉璃温室四声部合奏舞台、带 `KinSpriteAvatar` 精灵立绘的磨砂玻璃伙伴检视卡与三工坊入口，以及 `width >= 760` iPad 原生 54:46 双栏温室展台与进化仪式浮层。
 /// 【设计模式】响应式容器视图模式（Reactive Container View）与自适应双布局策略（Adaptive Layout Strategy）。
-/// 【设计原则】单一职责原则（SRP）、依赖倒置原则（DIP）与迪米特法则（LoD），通过 Riverpod 订阅 `SanctuaryController`，零 Material/Cupertino 依赖。
+/// 【设计原则】单一职责原则（SRP）、依赖倒置原则（DIP）与迪米特法则（LoD），通过 Riverpod 订阅 `SanctuaryController`，零 Material/Cupertino 依赖且零 `IntrinsicHeight`。
 class SanctuaryScreen extends ConsumerStatefulWidget {
   /// 创建音律灵宠庇护所主页面。
   const SanctuaryScreen({
@@ -137,107 +137,153 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
     final SanctuaryController controller =
         ref.read(sanctuaryControllerProvider.notifier);
 
-    return ColoredBox(
-      color: theme.colors.canvas,
-      child: SafeArea(
-        bottom: false,
-        child: LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints constraints) {
-            final bool isWide = constraints.maxWidth >= wideBreakpoint;
-            final double maxH =
-                constraints.maxHeight.isFinite ? constraints.maxHeight : 760.0;
+    final List<Color> scrimStops = theme.isLight
+        ? const <Color>[
+            Color(0x70F7F3EA),
+            Color(0x24F7F3EA),
+            Color(0x36F7F3EA),
+            Color(0xA8F7F3EA),
+          ]
+        : const <Color>[
+            Color(0x5E070B18),
+            Color(0x280A1124),
+            Color(0x3E0A1124),
+            Color(0x9E070B18),
+          ];
 
-            return ValueListenableBuilder<SanctuaryStageRuntimeFrame>(
-              valueListenable: controller.runtimeFrame,
-              builder: (
-                BuildContext context,
-                SanctuaryStageRuntimeFrame frame,
-                Widget? _,
-              ) {
-                final EvolutionCeremonySnapshot? activeCeremony =
-                    state.pendingCeremony ??
-                        (_activeTab == SanctuaryOverlayTab.evolution
-                            ? _buildPreviewCeremony(state.selectedCompanion)
-                            : null);
+    return Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        Positioned.fill(
+          child: Image.asset(
+            KinAssetCatalog.sanctuaryBackdrop(theme.isLight),
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+            filterQuality: FilterQuality.medium,
+            errorBuilder: (
+              BuildContext context,
+              Object err,
+              StackTrace? st,
+            ) =>
+                ColoredBox(color: theme.colors.canvas),
+          ),
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const <double>[0.0, 0.24, 0.56, 1.0],
+                  colors: scrimStops,
+                ),
+              ),
+            ),
+          ),
+        ),
+        SafeArea(
+          bottom: false,
+          child: LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              final bool isWide = constraints.maxWidth >= wideBreakpoint;
+              final double maxH = constraints.maxHeight.isFinite
+                  ? constraints.maxHeight
+                  : 760.0;
 
-                return Stack(
-                  fit: StackFit.expand,
-                  children: <Widget>[
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            theme.spacing.sm,
-                            2.0,
-                            theme.spacing.sm,
-                            4.0,
+              return ValueListenableBuilder<SanctuaryStageRuntimeFrame>(
+                valueListenable: controller.runtimeFrame,
+                builder: (
+                  BuildContext context,
+                  SanctuaryStageRuntimeFrame frame,
+                  Widget? _,
+                ) {
+                  final EvolutionCeremonySnapshot? activeCeremony =
+                      state.pendingCeremony ??
+                          (_activeTab == SanctuaryOverlayTab.evolution
+                              ? _buildPreviewCeremony(state.selectedCompanion)
+                              : null);
+
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: <Widget>[
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              theme.spacing.sm,
+                              2.0,
+                              theme.spacing.sm,
+                              4.0,
+                            ),
+                            child: _buildTopHeader(theme, state, controller),
                           ),
-                          child: _buildTopHeader(theme, state, controller),
-                        ),
-                        Expanded(
-                          child: isWide
-                              ? _buildWideDualColumnBody(
-                                  theme: theme,
-                                  state: state,
-                                  controller: controller,
-                                  frame: frame,
-                                  viewportHeight: maxH - 56.0,
-                                )
-                              : _buildCompactPortraitBody(
-                                  theme: theme,
-                                  state: state,
-                                  controller: controller,
-                                  frame: frame,
-                                ),
-                        ),
-                      ],
-                    ),
-                    if (!isWide && _isDrawerOpen)
-                      _buildCompactModalDrawer(
-                        theme: theme,
-                        state: state,
-                        controller: controller,
-                        viewportHeight: maxH,
+                          Expanded(
+                            child: isWide
+                                ? _buildWideDualColumnBody(
+                                    theme: theme,
+                                    state: state,
+                                    controller: controller,
+                                    frame: frame,
+                                    viewportHeight: maxH - 56.0,
+                                  )
+                                : _buildCompactPortraitBody(
+                                    theme: theme,
+                                    state: state,
+                                    controller: controller,
+                                    frame: frame,
+                                  ),
+                          ),
+                        ],
                       ),
-                    if (_showRenameDialog && state.selectedCompanion.unlocked)
-                      KinModalSheet(
-                        title: 'Rename Companion',
-                        subtitle:
-                            'Bestow an inspiring stage name upon ${state.selectedCompanion.species.displayName}.',
-                        presentation: KinModalPresentation.centerDialog,
-                        onClose: () =>
-                            setState(() => _showRenameDialog = false),
-                        child: SanctuaryRenameDialogContent(
-                          initialName: state.selectedCompanion.customName,
-                          species: state.selectedCompanion.species,
-                          onSubmitName: (String nextName) {
-                            controller.renameCompanion(newName: nextName);
-                            setState(() => _showRenameDialog = false);
+                      if (!isWide && _isDrawerOpen)
+                        _buildCompactModalDrawer(
+                          theme: theme,
+                          state: state,
+                          controller: controller,
+                          viewportHeight: maxH,
+                        ),
+                      if (_showRenameDialog &&
+                          state.selectedCompanion.unlocked)
+                        KinModalSheet(
+                          title: 'Rename Companion',
+                          subtitle:
+                              'Bestow an inspiring stage name upon ${state.selectedCompanion.species.displayName}.',
+                          presentation: KinModalPresentation.centerDialog,
+                          onClose: () =>
+                              setState(() => _showRenameDialog = false),
+                          child: SanctuaryRenameDialogContent(
+                            initialName: state.selectedCompanion.customName,
+                            species: state.selectedCompanion.species,
+                            onSubmitName: (String nextName) {
+                              controller.renameCompanion(newName: nextName);
+                              setState(() => _showRenameDialog = false);
+                            },
+                          ),
+                        ),
+                      if (activeCeremony != null)
+                        SanctuaryEvolutionCeremonyOverlay(
+                          ceremony: activeCeremony,
+                          beatPhase: frame.beatPhase,
+                          elapsedTimeSec: frame.elapsedTimeSec,
+                          onDismiss: () {
+                            controller.dismissEvolutionCeremony();
+                            if (_activeTab == SanctuaryOverlayTab.evolution) {
+                              setState(
+                                () => _activeTab = SanctuaryOverlayTab.none,
+                              );
+                            }
                           },
                         ),
-                      ),
-                    if (activeCeremony != null)
-                      SanctuaryEvolutionCeremonyOverlay(
-                        ceremony: activeCeremony,
-                        beatPhase: frame.beatPhase,
-                        elapsedTimeSec: frame.elapsedTimeSec,
-                        onDismiss: () {
-                          controller.dismissEvolutionCeremony();
-                          if (_activeTab == SanctuaryOverlayTab.evolution) {
-                            setState(
-                              () => _activeTab = SanctuaryOverlayTab.none,
-                            );
-                          }
-                        },
-                      ),
-                  ],
-                );
-              },
-            );
-          },
+                    ],
+                  );
+                },
+              );
+            },
+          ),
         ),
-      ),
+      ],
     );
   }
 
@@ -264,7 +310,7 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
     );
   }
 
-  /// 构建庇护所顶栏（简明无截断标题、曲目播放/暂停、碎片徽章与一键 Undo/Redo）。
+  /// 构建庇护所磨砂透景顶栏（曲目播放/暂停、清晰无截断标题、碎片徽章与一键 Undo/Redo）。
   Widget _buildTopHeader(
     KinThemeData theme,
     SanctuaryState state,
@@ -272,6 +318,9 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
   ) {
     final String songTitle = controller.currentSongTitle;
     final bool playing = controller.isEnsemblePlaying;
+    final Color titlePillBg = theme.isLight
+        ? const Color(0xADFFFDF8)
+        : const Color(0x780B1224);
 
     return Row(
       children: <Widget>[
@@ -286,27 +335,46 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
             setState(() {});
           },
         ),
-        SizedBox(width: theme.spacing.xs),
+        const SizedBox(width: 6.0),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Text(
-                'SANCTUARY',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.typography.title.copyWith(height: 1.15),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: titlePillBg,
+              borderRadius: BorderRadius.circular(theme.surface.controlRadius),
+              border: Border.all(
+                color: theme.colors.primary.withValues(alpha: 0.28),
+                width: 0.9,
               ),
-              Text(
-                songTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.typography.caption,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 9.0,
+                vertical: 4.5,
               ),
-            ],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    'SANCTUARY',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.typography.title.copyWith(height: 1.15),
+                  ),
+                  Text(
+                    songTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.typography.caption.copyWith(
+                      color: theme.colors.inkSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
+        const SizedBox(width: 6.0),
         KinBadge(
           key: const ValueKey<String>('sanctuary_shard_badge'),
           label: '${state.resonanceShards}',
@@ -344,7 +412,7 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
     );
   }
 
-  /// 构建 iPhone 竖屏紧凑首屏视图：2x2 温室合奏舞台 + 聚焦伙伴状态卡 + 三工坊动作条完整落入首屏。
+  /// 构建 iPhone 竖屏紧凑首屏视图：开放式温室舞台 + 磨砂玻璃伙伴状态卡 + 三工坊动作条完整落入首屏。
   Widget _buildCompactPortraitBody({
     required KinThemeData theme,
     required SanctuaryState state,
@@ -385,7 +453,7 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
             onPetEnd: controller.commitPettingSession,
           ),
           const SizedBox(height: 6.0),
-          _buildSelectedCompanionInspectorCard(theme, state),
+          _buildSelectedCompanionInspectorCard(theme, state, frame),
           const SizedBox(height: 6.0),
           Row(
             children: <Widget>[
@@ -437,7 +505,7 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
     );
   }
 
-  /// 构建 `width >= 760` iPad 原生 54:46 双栏温室布局（左栏多声部舞台与合唱声学矩阵，右栏光环伙伴展台与三层叠置工坊站）。
+  /// 构建 `width >= 760` iPad 原生 54:46 双栏温室布局（左栏开放式多声部舞台与合唱精灵台账，右栏光环伙伴展台与三层工坊站）。
   Widget _buildWideDualColumnBody({
     required KinThemeData theme,
     required SanctuaryState state,
@@ -447,8 +515,7 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
   }) {
     final bool tallTablet = viewportHeight >= 820.0;
     final double cleanHeight = math.max(520.0, viewportHeight - 12.0);
-    final double panelListHeight =
-        math.max(210.0, cleanHeight - 430.0);
+    final double panelListHeight = math.max(210.0, cleanHeight - 430.0);
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -518,7 +585,7 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
                   Color(0xFFFFFFFF),
                   Color(0x00FFFFFF),
                 ],
-                stops: <double>[0.0, 0.90, 1.0],
+                stops: <double>[0.0, 0.92, 1.0],
               ).createShader(bounds),
               blendMode: BlendMode.dstIn,
               child: SingleChildScrollView(
@@ -553,7 +620,7 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
     );
   }
 
-  /// 构建宽屏左栏下方的合唱团四声部均衡与已镶嵌遗物总览卡，消除平板竖屏底部空洞。
+  /// 构建宽屏左栏下方的磨砂玻璃合唱团四声部均衡与已镶嵌遗物总览卡。
   Widget _buildWideChoirHarmonyLedgerCard({
     required KinThemeData theme,
     required SanctuaryState state,
@@ -564,10 +631,8 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
         state.countEquippedElementsAcrossChoir();
 
     return KinCard(
+      translucent: true,
       padding: EdgeInsets.all(theme.spacing.sm),
-      decorators: const <IKinSurfaceDecorator>[
-        HardBevelDecorator(),
-      ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -592,22 +657,24 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
               ),
             ],
           ),
-          const SizedBox(height: 6.0),
-          Wrap(
-            spacing: 6.0,
-            runSpacing: 6.0,
-            children: <Widget>[
-              for (final RelicElement elem in RelicElement.values)
-                if ((setCounts[elem] ?? 0) > 0)
-                  KinBadge(
-                    label: '${elem.displayName} x${setCounts[elem]}',
-                    tone: (setCounts[elem] ?? 0) >= 2
-                        ? KinBadgeTone.primary
-                        : KinBadgeTone.neutral,
-                    compact: true,
-                  ),
-            ],
-          ),
+          if (setCounts.values.any((int count) => count > 0)) ...<Widget>[
+            const SizedBox(height: 6.0),
+            Wrap(
+              spacing: 6.0,
+              runSpacing: 6.0,
+              children: <Widget>[
+                for (final RelicElement elem in RelicElement.values)
+                  if ((setCounts[elem] ?? 0) > 0)
+                    KinBadge(
+                      label: '${elem.displayName} x${setCounts[elem]}',
+                      tone: (setCounts[elem] ?? 0) >= 2
+                          ? KinBadgeTone.primary
+                          : KinBadgeTone.neutral,
+                      compact: true,
+                    ),
+              ],
+            ),
+          ],
           const SizedBox(height: 8.0),
           for (final KinSpecies species in KinSpecies.values)
             Padding(
@@ -615,6 +682,7 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
               child: _buildChoirLedgerRow(
                 theme: theme,
                 state: state,
+                frame: frame,
                 species: species,
                 stemGlow: frame.stemGlowFor(species),
                 onTap: () => onSelectSpecies(species),
@@ -625,10 +693,11 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
     );
   }
 
-  /// 构建宽屏合唱团台账中的单行声部状态与镶嵌纹章微缩预览。
+  /// 构建宽屏合唱团台账中的单行 `KinSpriteAvatar` 精灵头像、声部状态与镶嵌纹章微缩预览。
   Widget _buildChoirLedgerRow({
     required KinThemeData theme,
     required SanctuaryState state,
+    required SanctuaryStageRuntimeFrame frame,
     required KinSpecies species,
     required double stemGlow,
     required VoidCallback onTap,
@@ -637,34 +706,46 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
     final Color stemColor =
         SanctuaryVisualBridge.stemAuraColor(species, theme);
     final bool selected = state.selectedSpecies == species;
+    final Color rowFill = selected
+        ? theme.colors.surfaceElevated.withValues(
+            alpha: theme.isLight ? 0.88 : 0.78,
+          )
+        : theme.colors.surface.withValues(
+            alpha: theme.isLight ? 0.76 : 0.62,
+          );
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: selected ? theme.colors.surfaceElevated : theme.colors.surface,
-          borderRadius: BorderRadius.circular(theme.surface.controlRadius - 2.0),
+          color: rowFill,
+          borderRadius:
+              BorderRadius.circular(theme.surface.controlRadius - 2.0),
           border: Border.all(
-            color: selected ? theme.colors.primary : theme.colors.borderSubtle,
+            color: selected
+                ? theme.colors.primary
+                : Color.lerp(theme.colors.borderSubtle, stemColor, 0.25)!,
             width: selected ? 1.5 : 1.0,
           ),
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 6.0),
+          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 5.0),
           child: Row(
             children: <Widget>[
-              SizedBox(
-                width: 8.0,
-                height: 8.0,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: kin.unlocked ? stemColor : theme.colors.inkMuted,
-                    shape: BoxShape.circle,
-                  ),
-                ),
+              KinSpriteAvatar(
+                species: SanctuaryVisualBridge.toVisualSpecies(species),
+                size: 34.0,
+                tierIndex:
+                    SanctuaryVisualBridge.toTierIndex(kin.evolutionTier),
+                mood: SanctuaryVisualBridge.toVisualMood(kin.mood),
+                beatPhase: kin.unlocked ? frame.beatPhase : 0.0,
+                stemGlow: kin.unlocked ? stemGlow : 0.0,
+                accentColor: stemColor,
+                dimmed: !kin.unlocked,
+                showEvolutionHalo: false,
               ),
-              const SizedBox(width: 7.0),
+              const SizedBox(width: 8.0),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -680,13 +761,13 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 2.0),
+                    const SizedBox(height: 1.5),
                     Text(
                       kin.unlocked
                           ? 'Lv.${kin.level} ${kin.evolutionTier.displayName} · Mood ${kin.mood.displayName} · Traits ${kin.unlockedTraitIds.length}/6'
                           : 'Hatch for ${SanctuaryCatalog.hatchCostFor(species)} Shards',
                       softWrap: true,
-                      style: theme.typography.caption.copyWith(fontSize: 10.5),
+                      style: theme.typography.caption.copyWith(fontSize: 10.4),
                     ),
                   ],
                 ),
@@ -727,7 +808,7 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
     );
   }
 
-  /// 构建宽屏右栏上方的光环聚焦灵宠展示台卡片（放大伙伴谐音光环 + 等级/亲密/快乐计量条 + 出战词条）。
+  /// 构建宽屏右栏上方的磨砂玻璃聚焦灵宠展示台卡片（大尺寸 `KinSpriteAvatar` 谐音光环 + 计量条 + 出战词条）。
   Widget _buildWideSelectedKinShowcaseCard({
     required KinThemeData theme,
     required SanctuaryState state,
@@ -739,11 +820,9 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
         SanctuaryVisualBridge.stemAuraColor(companion.species, theme);
 
     return KinCard(
+      translucent: true,
       elevated: true,
       padding: EdgeInsets.all(theme.spacing.sm),
-      decorators: const <IKinSurfaceDecorator>[
-        HardBevelDecorator(),
-      ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -751,40 +830,41 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
           Row(
             children: <Widget>[
               SizedBox(
-                width: 78.0,
-                height: 78.0,
+                width: 84.0,
+                height: 84.0,
                 child: Stack(
-                  fit: StackFit.expand,
+                  alignment: Alignment.center,
                   children: <Widget>[
-                    CustomPaint(
-                      painter: _SelectedKinHaloPainter(
-                        auraColor: stemColor,
-                        primaryColor: theme.colors.primary,
-                        beatPhase: frame.beatPhase,
-                        time: frame.elapsedTimeSec,
-                        isLight: theme.isLight,
-                      ),
-                    ),
-                    if (companion.unlocked)
-                      Padding(
-                        padding: const EdgeInsets.all(6.0),
-                        child: CustomPaint(
-                          painter: KinCreaturePainter(
-                            species: SanctuaryVisualBridge.toVisualSpecies(
-                              companion.species,
-                            ),
-                            evolutionTier: SanctuaryVisualBridge.toTierIndex(
-                              companion.evolutionTier,
-                            ),
-                            mood: SanctuaryVisualBridge.toVisualMood(
-                              companion.mood,
-                            ),
-                            beatPhase: frame.beatPhase,
-                            time: frame.elapsedTimeSec,
-                            isLight: theme.isLight,
-                          ),
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: _SelectedKinHaloPainter(
+                          auraColor: stemColor,
+                          primaryColor: theme.colors.primary,
+                          beatPhase: frame.beatPhase,
+                          time: frame.elapsedTimeSec,
+                          isLight: theme.isLight,
                         ),
                       ),
+                    ),
+                    KinSpriteAvatar(
+                      species: SanctuaryVisualBridge.toVisualSpecies(
+                        companion.species,
+                      ),
+                      size: 76.0,
+                      tierIndex: SanctuaryVisualBridge.toTierIndex(
+                        companion.evolutionTier,
+                      ),
+                      mood: SanctuaryVisualBridge.toVisualMood(
+                        companion.mood,
+                      ),
+                      beatPhase: companion.unlocked ? frame.beatPhase : 0.0,
+                      stemGlow: companion.unlocked
+                          ? frame.stemGlowFor(companion.species)
+                          : 0.0,
+                      accentColor: stemColor,
+                      dimmed: !companion.unlocked,
+                      showEvolutionHalo: companion.unlocked,
+                    ),
                   ],
                 ),
               ),
@@ -841,7 +921,7 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
     );
   }
 
-  /// 构建宽屏右栏下方的三层叠置温室工坊站（Treat Bakery / Trait Tree / Relic Forge）与当前激活工坊工作台。
+  /// 构建宽屏右栏下方的三层磨砂玻璃叠置温室工坊站（Treat Bakery / Trait Tree / Relic Forge）与当前激活工坊工作台。
   Widget _buildWideConservatoryStationsCard({
     required KinThemeData theme,
     required SanctuaryState state,
@@ -890,11 +970,9 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
     };
 
     return KinCard(
+      translucent: true,
       elevated: true,
       padding: EdgeInsets.all(theme.spacing.sm),
-      decorators: const <IKinSurfaceDecorator>[
-        HardBevelDecorator(),
-      ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -942,8 +1020,9 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
     required Key buttonKey,
     required VoidCallback onTap,
   }) {
-    final Color bg =
-        selected ? theme.colors.primary : theme.colors.surface;
+    final Color bg = selected
+        ? theme.colors.primary
+        : theme.colors.surface.withValues(alpha: theme.isLight ? 0.82 : 0.68);
     final Color fg =
         selected ? theme.colors.onPrimary : theme.colors.inkPrimary;
     final Color subFg = selected
@@ -1008,25 +1087,45 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
     );
   }
 
-  /// 构建 iPhone 首屏紧凑聚焦灵宠检查卡（标题无截断、XP/亲密度/快乐度条与单行紧凑增益徽章完整可见）。
+  /// 构建 iPhone 首屏磨砂玻璃聚焦灵宠检查卡（带 `KinSpriteAvatar` 精灵缩略图、零截断标题、三计量条与单行紧凑增益徽章）。
   Widget _buildSelectedCompanionInspectorCard(
     KinThemeData theme,
     SanctuaryState state,
+    SanctuaryStageRuntimeFrame frame,
   ) {
     final KinCompanionState companion = state.selectedCompanion;
     final SanctuaryCombatBonus bonus = state.computeCombatBonus();
+    final Color stemColor =
+        SanctuaryVisualBridge.stemAuraColor(companion.species, theme);
 
     return KinCard(
+      translucent: true,
+      elevated: true,
       padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 7.0),
-      decorators: const <IKinSurfaceDecorator>[
-        HardBevelDecorator(),
-      ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Row(
             children: <Widget>[
+              KinSpriteAvatar(
+                species: SanctuaryVisualBridge.toVisualSpecies(
+                  companion.species,
+                ),
+                size: 46.0,
+                tierIndex: SanctuaryVisualBridge.toTierIndex(
+                  companion.evolutionTier,
+                ),
+                mood: SanctuaryVisualBridge.toVisualMood(companion.mood),
+                beatPhase: companion.unlocked ? frame.beatPhase : 0.0,
+                stemGlow: companion.unlocked
+                    ? frame.stemGlowFor(companion.species)
+                    : 0.0,
+                accentColor: stemColor,
+                dimmed: !companion.unlocked,
+                showEvolutionHalo: companion.unlocked,
+              ),
+              const SizedBox(width: 8.0),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1039,7 +1138,7 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.typography.title.copyWith(
-                        fontSize: 15.0,
+                        fontSize: 14.8,
                         height: 1.2,
                       ),
                     ),
@@ -1196,7 +1295,7 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen>
     );
   }
 
-  /// 构建窄屏半屏弹窗抽屉容器（释放紧凑共鸣胶囊节省出的高度以容纳完整插画遗物卡片）。
+  /// 构建窄屏半屏弹窗抽屉容器。
   Widget _buildCompactModalDrawer({
     required KinThemeData theme,
     required SanctuaryState state,
@@ -1295,7 +1394,7 @@ class _SelectedKinHaloPainter extends CustomPainter {
       return;
     }
     final Offset center = Offset(size.width * 0.5, size.height * 0.5);
-    final double r = math.min(size.width, size.height) * 0.46;
+    final double r = math.min(size.width, size.height) * 0.47;
     final double pulse = math.exp(-3.6 * (beatPhase % 1.0));
 
     canvas.drawCircle(
@@ -1306,8 +1405,8 @@ class _SelectedKinHaloPainter extends CustomPainter {
           center,
           r,
           <Color>[
-            auraColor.withValues(alpha: (isLight ? 0.24 : 0.30) + 0.08 * pulse),
-            auraColor.withValues(alpha: 0.04),
+            auraColor.withValues(alpha: (isLight ? 0.22 : 0.28) + 0.08 * pulse),
+            auraColor.withValues(alpha: 0.03),
           ],
         ),
     );
@@ -1316,8 +1415,8 @@ class _SelectedKinHaloPainter extends CustomPainter {
       r * 0.96,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.8
-        ..color = auraColor.withValues(alpha: isLight ? 0.72 : 0.64),
+        ..strokeWidth = 1.6
+        ..color = auraColor.withValues(alpha: isLight ? 0.68 : 0.60),
     );
 
     const int ticks = 12;
@@ -1325,8 +1424,8 @@ class _SelectedKinHaloPainter extends CustomPainter {
       final double a = time * 0.4 + (i / ticks) * math.pi * 2.0;
       canvas.drawCircle(
         Offset(
-          center.dx + math.cos(a) * r * 0.84,
-          center.dy + math.sin(a) * r * 0.84,
+          center.dx + math.cos(a) * r * 0.85,
+          center.dy + math.sin(a) * r * 0.85,
         ),
         i.isEven ? 1.9 : 1.1,
         Paint()

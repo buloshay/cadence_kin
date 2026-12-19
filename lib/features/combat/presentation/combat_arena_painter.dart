@@ -18,6 +18,9 @@ class CombatArenaPainter extends CustomPainter {
     required this.snapshot,
     required this.theme,
     this.arenaShader,
+    this.stageImage,
+    this.companionImage,
+    this.bossImage,
   });
 
   /// 当前帧只读战斗舞台快照。
@@ -28,6 +31,15 @@ class CombatArenaPainter extends CustomPainter {
 
   /// 可选加载自 `shaders/arena_pulse.frag` 的 Impeller 片元着色器实例。
   final ui.FragmentShader? arenaShader;
+
+  /// 可选已解码的 360° 手绘石质星盘主舞台底图。
+  final ui.Image? stageImage;
+
+  /// 可选已解码的出战灵宠工作室手绘精灵位图。
+  final ui.Image? companionImage;
+
+  /// 可选已解码的俯视发条巨钟首领手绘精灵位图。
+  final ui.Image? bossImage;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -57,7 +69,7 @@ class CombatArenaPainter extends CustomPainter {
     _paintGuidedGestureHint(canvas, center, arenaRadius);
   }
 
-  /// 渲染黑曜深蓝天穹底台、受控着色器星云与金青双相节拍径向扩散波纹（彻底消除暗橄榄混色）。
+  /// 渲染手绘石质星盘（或程序化黑曜天穹底台）、实战对比度釉面层、受控着色器星云与金青双相节拍径向扩散波纹。
   void _paintBackdropAndShader(
     Canvas canvas,
     Size size,
@@ -76,7 +88,11 @@ class CombatArenaPainter extends CustomPainter {
         : const Color(0xFF070B16);
     final Color stageCenterTint = isLight
         ? const Color(0xFFFFFCF5)
-        : Color.lerp(const Color(0xFF13203E), const Color(0xFF23152B), overdrive * 0.48)!;
+        : Color.lerp(
+            const Color(0xFF13203E),
+            const Color(0xFF23152B),
+            overdrive * 0.48,
+          )!;
     final Color stageMidTint = isLight
         ? const Color(0xFFF2EAD9)
         : const Color(0xFF0B1328);
@@ -86,7 +102,7 @@ class CombatArenaPainter extends CustomPainter {
 
     canvas.drawRect(fullRect, Paint()..color = outerVoid);
 
-    // 2. 下沉式星盘圣殿圆形主舞台底盘
+    // 2. 下沉式星盘圣殿圆形主舞台底盘（优先绘制手绘星盘石质地板与双主题高对比度釉面罩）
     canvas.drawCircle(
       center,
       arenaRadius * 1.03,
@@ -95,19 +111,71 @@ class CombatArenaPainter extends CustomPainter {
             ? const Color(0xFFDCCFB7).withValues(alpha: 0.55)
             : const Color(0xFF040710),
     );
-    canvas.drawCircle(
-      center,
-      arenaRadius,
-      Paint()
-        ..shader = ui.Gradient.radial(
-          center,
-          arenaRadius,
-          <Color>[stageCenterTint, stageMidTint, stageRimTint],
-          const <double>[0.0, 0.64, 1.0],
-        ),
-    );
 
-    // 3. 若 GPU 着色器可用，以宝石深蓝与星芒琥珀传入并裁剪于舞台圆盘内叠加微星云（防止黄绿线性混合发灰）
+    final ui.Image? resolvedStage = stageImage;
+    if (resolvedStage != null) {
+      final Rect clipOval = Rect.fromCircle(
+        center: center,
+        radius: arenaRadius * 1.03,
+      );
+      final Rect dstStage = Rect.fromCircle(
+        center: center,
+        radius: arenaRadius * 1.09,
+      );
+      canvas.save();
+      canvas.clipPath(Path()..addOval(clipOval));
+      canvas.drawImageRect(
+        resolvedStage,
+        Rect.fromLTWH(
+          0.0,
+          0.0,
+          resolvedStage.width.toDouble(),
+          resolvedStage.height.toDouble(),
+        ),
+        dstStage,
+        Paint()..filterQuality = FilterQuality.medium,
+      );
+      canvas.drawCircle(
+        center,
+        arenaRadius * 1.03,
+        Paint()
+          ..shader = ui.Gradient.radial(
+            center,
+            arenaRadius * 1.03,
+            isLight
+                ? const <Color>[
+                    Color(0x64FFFDF7),
+                    Color(0x5CF2EAD9),
+                    Color(0x4AE6DCC8),
+                  ]
+                : <Color>[
+                    const Color(0x22040814),
+                    Color.lerp(
+                      const Color(0x2C060B1A),
+                      const Color(0x3623122A),
+                      overdrive * 0.55,
+                    )!,
+                    const Color(0x48040710),
+                  ],
+            const <double>[0.0, 0.66, 1.0],
+          ),
+      );
+      canvas.restore();
+    } else {
+      canvas.drawCircle(
+        center,
+        arenaRadius,
+        Paint()
+          ..shader = ui.Gradient.radial(
+            center,
+            arenaRadius,
+            <Color>[stageCenterTint, stageMidTint, stageRimTint],
+            const <double>[0.0, 0.64, 1.0],
+          ),
+      );
+    }
+
+    // 3. 若 GPU 着色器可用，裁剪于舞台圆盘内叠加动态脉冲微星云辉光
     final ui.FragmentShader? shader = arenaShader;
     if (shader != null) {
       const Color sapphire = Color(0xFF1E5CE6);
@@ -135,7 +203,7 @@ class CombatArenaPainter extends CustomPainter {
         Paint()
           ..shader = shader
           ..color = const Color(0xFFFFFFFF).withValues(
-            alpha: isLight ? 0.35 : 0.42,
+            alpha: isLight ? 0.36 : 0.48,
           ),
       );
       canvas.restore();
@@ -977,7 +1045,7 @@ class CombatArenaPainter extends CustomPainter {
     }
   }
 
-  /// 绘制多层旋转皇冠齿轮光环、装甲棱壳与发光弱点棱晶核的天穹机械巨像首领（`enemy.isBoss`）。
+  /// 绘制多层旋转皇冠齿轮光环、俯视手绘发条巨钟精灵（或八角机甲回退）与红宝脉冲核心的天穹机械巨像首领（`enemy.isBoss`）。
   void _paintBossAutomaton(
     Canvas canvas,
     CombatEnemyEntity boss,
@@ -995,40 +1063,42 @@ class CombatArenaPainter extends CustomPainter {
     final Color crownGold = theme.colors.particleGold;
     final Color crimsonCore = theme.colors.danger;
 
-    // 1. 巨像脚下深渊暗影盘与红金危险日冕晕
+    // 1. 巨像脚下深渊暗影盘与旋转红金危险日冕极光晕
     canvas.drawCircle(
       pos,
-      bossR * 1.66,
+      bossR * 1.72,
       Paint()
         ..shader = ui.Gradient.radial(
           pos,
-          bossR * 1.66,
+          bossR * 1.72,
           <Color>[
             (isEnraged ? crimsonCore : crownGold).withValues(
-              alpha: (theme.isLight ? 0.22 : 0.36) + 0.14 * beatPulse,
+              alpha: (theme.isLight ? 0.24 : 0.38) + 0.14 * beatPulse,
             ),
+            crimsonCore.withValues(alpha: theme.isLight ? 0.08 : 0.14),
             const Color(0x00000000),
           ],
+          const <double>[0.0, 0.58, 1.0],
         ),
     );
     canvas.drawCircle(
       pos,
-      bossR * 1.24,
+      bossR * 1.28,
       Paint()
         ..color = const Color(0xFF050814).withValues(
           alpha: theme.isLight ? 0.48 : 0.78,
         ),
     );
 
-    // 2. 第一层：旋转天穹皇冠齿轮光环（Rotating Crowned Gear / Crown Halo）
+    // 2. 第一层：旋转天穹皇冠齿轮日冕光环（Rotating Crowned Gear / Coronal Energy Halo）
     final double gearRot = t * (isEnraged ? 1.05 : 0.62);
     final Path crownGear = Path();
     const int teeth = 12;
     for (int i = 0; i < teeth * 2; i++) {
       final double a = gearRot + (i * math.pi / teeth);
       final bool isSpire = i.isEven;
-      final double spireBoost = (i % 4 == 0) ? 1.50 : 1.36;
-      final double rad = bossR * (isSpire ? spireBoost : 1.18);
+      final double spireBoost = (i % 4 == 0) ? 1.56 : 1.40;
+      final double rad = bossR * (isSpire ? spireBoost : 1.22);
       final Offset pt = pos + Offset(math.cos(a), math.sin(a)) * rad;
       if (i == 0) {
         crownGear.moveTo(pt.dx, pt.dy);
@@ -1040,7 +1110,9 @@ class CombatArenaPainter extends CustomPainter {
     canvas.drawPath(
       crownGear,
       Paint()
-        ..color = const Color(0xFF141B34).withValues(alpha: 0.86),
+        ..color = const Color(0xFF141B34).withValues(
+          alpha: bossImage != null ? 0.74 : 0.86,
+        ),
     );
     canvas.drawPath(
       crownGear,
@@ -1053,7 +1125,7 @@ class CombatArenaPainter extends CustomPainter {
     );
 
     // 反向旋转四象轨道浮游棱塔（Orbital Pylons）
-    final double pylonOrbitR = bossR * 1.38;
+    final double pylonOrbitR = bossR * 1.44;
     for (int k = 0; k < 4; k++) {
       final double pa = -gearRot * 1.3 + k * (math.pi * 0.5);
       final Offset pylonPos =
@@ -1070,75 +1142,149 @@ class CombatArenaPainter extends CustomPainter {
       );
     }
 
-    // 3. 第二层：八角黑曜红金重装机甲躯壳
-    final Color hullFill = boss.hitFlashMs > 0.0
-        ? const Color(0xFFFFFBF2)
-        : const Color(0xFF261224);
-    _drawRegularPolygon(
-      canvas,
-      center: pos,
-      radius: bossR,
-      sides: 8,
-      rotation: boss.facingAngle + math.pi * 0.125,
-      fillColor: hullFill,
-      strokeColor: crownGold,
-      strokeWidth: 2.4,
-    );
-    _drawRegularPolygon(
-      canvas,
-      center: pos,
-      radius: bossR * 0.78,
-      sides: 8,
-      rotation: -gearRot * 0.6,
-      fillColor: crimsonCore.withValues(alpha: 0.88),
-      strokeColor: crownGold.withValues(alpha: 0.9),
-      strokeWidth: 1.5,
-    );
+    // 3. 第二与第三层：优先绘制俯视发条巨钟手绘立绘与红宝石脉冲晶核，缺省回退程序化八角重装躯壳
+    final ui.Image? resolvedBoss = bossImage;
+    if (resolvedBoss != null) {
+      final double drawR = bossR * 1.62;
+      final double slowBellSpin =
+          boss.facingAngle * 0.25 + t * (isEnraged ? 0.42 : 0.22);
+      final Paint bossSpritePaint = Paint()
+        ..filterQuality = FilterQuality.medium;
+      if (boss.hitFlashMs > 0.0) {
+        bossSpritePaint.colorFilter = const ui.ColorFilter.mode(
+          Color(0x8CFFFBF2),
+          BlendMode.srcATop,
+        );
+      }
 
-    // 装甲结构放射翼肋
-    for (int i = 0; i < 8; i++) {
-      final double a = boss.facingAngle + math.pi * 0.125 + i * (math.pi * 0.25);
-      final Offset dir = Offset(math.cos(a), math.sin(a));
-      canvas.drawLine(
-        pos + dir * (bossR * 0.46),
-        pos + dir * (bossR * 0.98),
+      canvas.save();
+      canvas.translate(pos.dx, pos.dy);
+      canvas.rotate(slowBellSpin);
+      canvas.drawImageRect(
+        resolvedBoss,
+        Rect.fromLTWH(
+          0.0,
+          0.0,
+          resolvedBoss.width.toDouble(),
+          resolvedBoss.height.toDouble(),
+        ),
+        Rect.fromCircle(center: Offset.zero, radius: drawR),
+        bossSpritePaint,
+      );
+      canvas.restore();
+
+      // 脉冲红宝石核心闪耀（Glowing Pulsing Ruby Core Flare）
+      final double flareR = bossR * (0.38 + 0.10 * beatPulse);
+      canvas.drawCircle(
+        pos,
+        flareR * 1.45,
         Paint()
-          ..strokeWidth = 1.4
-          ..color = crownGold.withValues(alpha: 0.72),
+          ..shader = ui.Gradient.radial(
+            pos,
+            flareR * 1.45,
+            <Color>[
+              crimsonCore.withValues(alpha: 0.62 + 0.22 * beatPulse),
+              crownGold.withValues(alpha: 0.26),
+              const Color(0x00000000),
+            ],
+            const <double>[0.0, 0.55, 1.0],
+          ),
+      );
+      _drawFourPointStar(
+        canvas,
+        center: pos,
+        outerRadius: flareR * 0.76,
+        innerRadius: flareR * 0.24,
+        rotation: t * 2.1,
+        color: const Color(0xFFFFF6F2).withValues(
+          alpha: (0.72 + 0.26 * beatPulse).clamp(0.0, 1.0),
+        ),
+      );
+
+      if (boss.hitFlashMs > 0.0) {
+        canvas.drawCircle(
+          pos,
+          drawR * 0.88,
+          Paint()
+            ..shader = ui.Gradient.radial(
+              pos,
+              drawR * 0.88,
+              <Color>[
+                const Color(0x88FFFFFF),
+                const Color(0x00FFFFFF),
+              ],
+            ),
+        );
+      }
+    } else {
+      final Color hullFill = boss.hitFlashMs > 0.0
+          ? const Color(0xFFFFFBF2)
+          : const Color(0xFF261224);
+      _drawRegularPolygon(
+        canvas,
+        center: pos,
+        radius: bossR,
+        sides: 8,
+        rotation: boss.facingAngle + math.pi * 0.125,
+        fillColor: hullFill,
+        strokeColor: crownGold,
+        strokeWidth: 2.4,
+      );
+      _drawRegularPolygon(
+        canvas,
+        center: pos,
+        radius: bossR * 0.78,
+        sides: 8,
+        rotation: -gearRot * 0.6,
+        fillColor: crimsonCore.withValues(alpha: 0.88),
+        strokeColor: crownGold.withValues(alpha: 0.9),
+        strokeWidth: 1.5,
+      );
+
+      for (int i = 0; i < 8; i++) {
+        final double a =
+            boss.facingAngle + math.pi * 0.125 + i * (math.pi * 0.25);
+        final Offset dir = Offset(math.cos(a), math.sin(a));
+        canvas.drawLine(
+          pos + dir * (bossR * 0.46),
+          pos + dir * (bossR * 0.98),
+          Paint()
+            ..strokeWidth = 1.4
+            ..color = crownGold.withValues(alpha: 0.72),
+        );
+      }
+
+      final double prismR = bossR * (0.44 + 0.07 * beatPulse);
+      canvas.drawCircle(
+        pos,
+        prismR * 1.25,
+        Paint()
+          ..color = crimsonCore.withValues(alpha: 0.52)
+          ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 5.0),
+      );
+      _drawRegularPolygon(
+        canvas,
+        center: pos,
+        radius: prismR,
+        sides: 4,
+        rotation: -t * 2.1,
+        fillColor: crownGold,
+        strokeColor: const Color(0xFFFFFCF2),
+        strokeWidth: 1.8,
+      );
+      _drawFourPointStar(
+        canvas,
+        center: pos,
+        outerRadius: prismR * 0.72,
+        innerRadius: prismR * 0.24,
+        rotation: t * 2.1,
+        color: const Color(0xFFFFFDF8),
       );
     }
 
-    // 4. 第三层：内部高光弱点棱晶核心（Inner Glowing Weakpoint Prism）
-    final double prismR = bossR * (0.44 + 0.07 * beatPulse);
-    canvas.drawCircle(
-      pos,
-      prismR * 1.25,
-      Paint()
-        ..color = crimsonCore.withValues(alpha: 0.52)
-        ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 5.0),
-    );
-    _drawRegularPolygon(
-      canvas,
-      center: pos,
-      radius: prismR,
-      sides: 4,
-      rotation: -t * 2.1,
-      fillColor: crownGold,
-      strokeColor: const Color(0xFFFFFCF2),
-      strokeWidth: 1.8,
-    );
-    _drawFourPointStar(
-      canvas,
-      center: pos,
-      outerRadius: prismR * 0.72,
-      innerRadius: prismR * 0.24,
-      rotation: t * 2.1,
-      color: const Color(0xFFFFFDF8),
-    );
-
-    // 5. 第四层：首领音律圣盾穹顶与冰封环
+    // 4. 第四层：首领旋转青色六角音律圣盾穹顶与冰封环
     if (boss.hasShield) {
-      final double shieldR = bossR * 1.58;
+      final double shieldR = bossR * (bossImage != null ? 1.66 : 1.58);
       _drawRegularPolygon(
         canvas,
         center: pos,
@@ -1164,7 +1310,7 @@ class CombatArenaPainter extends CustomPainter {
     if (boss.isFrozen) {
       canvas.drawCircle(
         pos,
-        bossR * 1.50,
+        bossR * (bossImage != null ? 1.58 : 1.50),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 3.0
@@ -1245,7 +1391,7 @@ class CombatArenaPainter extends CustomPainter {
     }
   }
 
-  /// 绘制玩家护盾环、格挡光环、朝向准星，并复用 `KinCreaturePainter` 120Hz 绘制出战灵宠。
+  /// 绘制玩家护盾环、格挡光环、朝向准星，并优先渲染工作室手绘灵宠精灵（缺省回退 `KinCreaturePainter`）。
   void _paintPlayerAndCompanion(
     Canvas canvas,
     Offset center,
@@ -1254,21 +1400,24 @@ class CombatArenaPainter extends CustomPainter {
     final CombatPlayerEntity player = snapshot.player;
     final Offset pos = _toCanvas(player.position, center, arenaRadius);
     final double spriteSize = math.max(46.0, arenaRadius * 0.28);
+    final double drawSize = math.max(58.0, arenaRadius * 0.32);
+    final double ringRefSize =
+        companionImage != null ? math.max(spriteSize, drawSize * 0.88) : spriteSize;
 
-    // 脚底天穹定位光盘，确保主角立绘层次分明
+    // 1. 脚底天穹定位光盘，确保主角立绘层次分明
     canvas.drawCircle(
       pos,
-      spriteSize * 0.56,
+      ringRefSize * 0.56,
       Paint()
         ..color = theme.colors.particleCyan.withValues(
-          alpha: theme.isLight ? 0.12 : 0.16,
+          alpha: theme.isLight ? 0.14 : 0.18,
         ),
     );
 
     if (player.shield > 0) {
       canvas.drawCircle(
         pos,
-        spriteSize * 0.62,
+        ringRefSize * 0.62,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.4
@@ -1279,7 +1428,7 @@ class CombatArenaPainter extends CustomPainter {
     if (player.isParryActive) {
       canvas.drawCircle(
         pos,
-        spriteSize * 0.74,
+        ringRefSize * 0.74,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 3.2
@@ -1288,7 +1437,7 @@ class CombatArenaPainter extends CustomPainter {
     } else if (player.isInvulnerable) {
       canvas.drawCircle(
         pos,
-        spriteSize * 0.68,
+        ringRefSize * 0.68,
         Paint()
           ..color = theme.colors.particleGold.withValues(alpha: 0.16),
       );
@@ -1298,16 +1447,60 @@ class CombatArenaPainter extends CustomPainter {
       math.cos(player.facingAngle),
       math.sin(player.facingAngle),
     );
-    final Offset reticleTip = pos + aimDir * (spriteSize * 0.70);
+    final Offset reticleTip = pos + aimDir * (ringRefSize * 0.72);
     _drawRegularPolygon(
       canvas,
       center: reticleTip,
-      radius: 5.0,
+      radius: 5.2,
       sides: 3,
       rotation: player.facingAngle,
       fillColor: theme.colors.particleGold,
       strokeColor: const Color(0xFF0A0E1A),
     );
+
+    // 2. 在定位底盘、护盾/格挡光环与金色方向准星正上方绘制工作室手绘灵宠精灵（或矢量回退）
+    final ui.Image? resolvedCompanion = companionImage;
+    if (resolvedCompanion != null) {
+      final double phase = snapshot.beatPhase % 1.0;
+      final double bounceY = -math.sin(phase * 2.0 * math.pi) * 2.5;
+      final double tiltRad =
+          ((player.facingAngle % math.pi) * 0.04).clamp(-0.14, 0.14);
+      final bool invulnFlicker =
+          player.isInvulnerable && (snapshot.elapsedSec * 14.0).floor().isEven;
+      final double hitFlashAlpha = math.max(
+        (snapshot.hitFlashIntensity * 0.52).clamp(0.0, 0.55),
+        invulnFlicker ? 0.34 : 0.0,
+      );
+
+      final Paint spritePaint = Paint()..filterQuality = FilterQuality.medium;
+      if (hitFlashAlpha > 0.02) {
+        spritePaint.colorFilter = ui.ColorFilter.mode(
+          const Color(0xFFFFFCF2).withValues(alpha: hitFlashAlpha),
+          BlendMode.srcATop,
+        );
+      }
+
+      canvas.save();
+      canvas.translate(pos.dx, pos.dy + bounceY);
+      canvas.rotate(tiltRad);
+      canvas.drawImageRect(
+        resolvedCompanion,
+        Rect.fromLTWH(
+          0.0,
+          0.0,
+          resolvedCompanion.width.toDouble(),
+          resolvedCompanion.height.toDouble(),
+        ),
+        Rect.fromCenter(
+          center: Offset.zero,
+          width: drawSize,
+          height: drawSize,
+        ),
+        spritePaint,
+      );
+      canvas.restore();
+      return;
+    }
 
     final CombatCompanionLoadout companion = snapshot.stageConfig.companion;
     final KinCreaturePainter creaturePainter = KinCreaturePainter.fromIndices(
@@ -1624,6 +1817,9 @@ class CombatArenaPainter extends CustomPainter {
   bool shouldRepaint(CombatArenaPainter oldDelegate) {
     return oldDelegate.snapshot != snapshot ||
         oldDelegate.theme != theme ||
-        oldDelegate.arenaShader != arenaShader;
+        oldDelegate.arenaShader != arenaShader ||
+        oldDelegate.stageImage != stageImage ||
+        oldDelegate.companionImage != companionImage ||
+        oldDelegate.bossImage != bossImage;
   }
 }

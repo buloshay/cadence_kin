@@ -1,8 +1,9 @@
 /// Cadence Kin 非标双极设计系统统一导出入口。
 ///
-/// 职责：集中暴露主题令牌、抽象工厂、主题作用域、表面装饰器、120Hz 灵宠/徽记绘制器及全套零 Material 控件。
+/// 职责：集中暴露主题令牌、抽象工厂、主题作用域、手绘资产目录与精灵头像、表面装饰器、120Hz 灵宠/徽记绘制器及全套零 Material 控件。
 library;
 
+export 'assets/kin_asset_catalog.dart';
 export 'decorators/kin_surface_decorators.dart';
 export 'painters/cadence_emblem_painter.dart';
 export 'painters/kin_creature_painter.dart';
@@ -39,6 +40,9 @@ class DesignSystemManifest {
   static const List<String> components = <String>[
     'KinThemeScope',
     'KinThemeController',
+    'KinAssetCatalog',
+    'KinUiImageCache',
+    'KinSpriteAvatar',
     'GrainAuraDecorator',
     'BeatGlowDecorator',
     'HardBevelDecorator',

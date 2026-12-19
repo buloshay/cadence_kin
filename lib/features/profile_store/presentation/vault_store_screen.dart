@@ -257,71 +257,103 @@ class _VaultStoreScreenState extends ConsumerState<VaultStoreScreen> {
       theme: effectiveTheme,
       child: ColoredBox(
         color: effectiveTheme.colors.canvas,
-        child: SafeArea(
-          bottom: false,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 960.0),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(sp.md, sp.sm, sp.md, 0.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    _VaultSummaryHeader(entitlementState: entitlementState),
-                    if (entitlementState.lastBillingNotice != null &&
-                        entitlementState.lastBillingNotice!.isNotEmpty) ...<Widget>[
-                      SizedBox(height: sp.xs),
-                      KinToastBanner(
-                        key: const Key('vault_billing_toast_banner'),
-                        message: entitlementState.lastBillingNotice!,
-                        tone: entitlementState.storeAvailable
-                            ? KinToastTone.info
-                            : KinToastTone.warning,
-                        onDismiss: () => ref
-                            .read(profileStoreControllerProvider.notifier)
-                            .dismissBillingNotice(),
-                      ),
-                    ],
-                    SizedBox(height: sp.sm),
-                    _VaultProportionalSegmentedBar(
-                      key: const Key('vault_section_segmented_bar'),
-                      segments: _sectionLabels,
-                      flexWeights: _sectionFlexWeights,
-                      selectedIndex: _sectionIndex,
-                      minHeight: 54.0,
-                      onSelected: _selectSection,
-                    ),
-                    SizedBox(height: sp.sm),
-                    Expanded(
-                      child: ShaderMask(
-                        shaderCallback: (Rect bounds) => const LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: <Color>[
-                            Color(0xFFFFFFFF),
-                            Color(0xFFFFFFFF),
-                            Color(0x00FFFFFF),
-                          ],
-                          stops: <double>[0.0, 0.90, 1.0],
-                        ).createShader(bounds),
-                        blendMode: BlendMode.dstIn,
-                        child: SingleChildScrollView(
-                          key: Key('vault_scroll_section_$_sectionIndex'),
-                          padding: EdgeInsets.only(bottom: sp.xl + sp.lg),
-                          child: _buildActiveSection(
-                            entitlementState: entitlementState,
-                            effectiveMode: effectiveMode,
-                            controlScheme: controlScheme,
-                            audioProfile: audioProfile,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+        child: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            Positioned.fill(
+              child: IgnorePointer(
+                child: Image.asset(
+                  KinAssetCatalog.sanctuaryBackdrop(effectiveTheme.isLight),
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                  filterQuality: FilterQuality.medium,
+                  errorBuilder: (
+                    BuildContext context,
+                    Object error,
+                    StackTrace? stackTrace,
+                  ) =>
+                      const SizedBox.shrink(),
                 ),
               ),
             ),
-          ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ColoredBox(
+                  color: effectiveTheme.colors.canvas.withValues(
+                    alpha: effectiveTheme.isLight ? 0.84 : 0.78,
+                  ),
+                ),
+              ),
+            ),
+            SafeArea(
+              bottom: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 960.0),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(sp.md, sp.sm, sp.md, 0.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        _VaultSummaryHeader(entitlementState: entitlementState),
+                        if (entitlementState.lastBillingNotice != null &&
+                            entitlementState
+                                .lastBillingNotice!.isNotEmpty) ...<Widget>[
+                          SizedBox(height: sp.xs),
+                          KinToastBanner(
+                            key: const Key('vault_billing_toast_banner'),
+                            message: entitlementState.lastBillingNotice!,
+                            tone: entitlementState.storeAvailable
+                                ? KinToastTone.info
+                                : KinToastTone.warning,
+                            onDismiss: () => ref
+                                .read(profileStoreControllerProvider.notifier)
+                                .dismissBillingNotice(),
+                          ),
+                        ],
+                        SizedBox(height: sp.sm),
+                        _VaultProportionalSegmentedBar(
+                          key: const Key('vault_section_segmented_bar'),
+                          segments: _sectionLabels,
+                          flexWeights: _sectionFlexWeights,
+                          selectedIndex: _sectionIndex,
+                          minHeight: 54.0,
+                          onSelected: _selectSection,
+                        ),
+                        SizedBox(height: sp.sm),
+                        Expanded(
+                          child: ShaderMask(
+                            shaderCallback: (Rect bounds) =>
+                                const LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: <Color>[
+                                Color(0xFFFFFFFF),
+                                Color(0xFFFFFFFF),
+                                Color(0x00FFFFFF),
+                              ],
+                              stops: <double>[0.0, 0.90, 1.0],
+                            ).createShader(bounds),
+                            blendMode: BlendMode.dstIn,
+                            child: SingleChildScrollView(
+                              key: Key('vault_scroll_section_$_sectionIndex'),
+                              padding: EdgeInsets.only(bottom: sp.xl + sp.lg),
+                              child: _buildActiveSection(
+                                entitlementState: entitlementState,
+                                effectiveMode: effectiveMode,
+                                controlScheme: controlScheme,
+                                audioProfile: audioProfile,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

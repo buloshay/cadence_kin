@@ -14,9 +14,9 @@ import '../domain/onboarding_models.dart';
 
 /// 第 1 层零表单心跳孵蛋唤醒仪式屏幕（Layer 1: Zero-Form Egg Awakening）。
 ///
-/// 【职责说明】以多层随拍旋转极光星芒天幕、半透明体积光晶石音律蛋、随拍脉动的金青裂纹脉络、环绕音符星尘及蛋内渐亮幼灵剪影，引导玩家以 76 BPM 轻点三次唤醒首只灵宠 Lyra，支持一键跳过且零文本表单阻塞。
-/// 【设计模式】状态化响应式视图（Stateful View）结合分层自定义画布绘制器（`CustomPainter`）与观察者状态订阅。
-/// 【设计原则】单一职责原则（SRP）与依赖倒置原则（DIP），兼容 `ProviderScope` 注入与独立控制器挂载，同时保持双极主题高对比度。
+/// 【职责说明】以穿透状态栏与底部安全区的全屏手绘圣殿主视觉插画（`KinAssetCatalog.awakeningEggScene`）为底幕，叠加双极高对比度氛围渐晕遮罩、天窗 76 BPM 旋转神圣光束、环绕手绘晶石音律蛋的纯透明星盘共鸣特效层及磨砂鎏金温室玻璃仪式台座，引导玩家轻点三次唤醒首只灵宠 Lyra，支持一键跳过且零文本表单阻塞。
+/// 【设计模式】状态化响应式视图（Stateful View）结合全出血分层画布合成（Full-Bleed Layered `CustomPainter`）与观察者状态订阅。
+/// 【设计原则】单一职责原则（SRP）与依赖倒置原则（DIP），兼容 `ProviderScope` 注入与独立控制器挂载，无位图环境下自动优雅回退至纯矢量圣殿背景，并严格保障明暗双极 WCAG AA >= 4.5:1 可读性。
 class AwakeningScreen extends StatefulWidget {
   /// 创建零表单心跳孵蛋唤醒仪式屏幕。
   const AwakeningScreen({
@@ -99,7 +99,7 @@ class _AwakeningScreenState extends State<AwakeningScreen>
     }
     if (_shouldRunTicker != (oldWidget.enableLiveTicker ?? true)) {
       if (_shouldRunTicker && !(_ticker?.isActive ?? false)) {
-        unawaited(_ticker?.start());
+        unawaited(_ticker!.start());
       } else if (!_shouldRunTicker && (_ticker?.isActive ?? false)) {
         _ticker?.stop();
       }
@@ -224,60 +224,101 @@ class _AwakeningScreenState extends State<AwakeningScreen>
 
     return ColoredBox(
       color: theme.colors.canvas,
-      child: SafeArea(
-        child: LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints constraints) {
-            final double maxW =
-                constraints.maxWidth.isFinite ? constraints.maxWidth : 390.0;
-            final double maxH =
-                constraints.maxHeight.isFinite ? constraints.maxHeight : 844.0;
-            final bool isTablet = maxW >= 620.0;
-            final double stageMaxWidth = isTablet ? 540.0 : 440.0;
-            final double eggStageWidth = math
-                .min(maxW - theme.spacing.md * 2.0, isTablet ? 430.0 : 336.0)
-                .clamp(220.0, 430.0);
-            final double eggStageHeight = (maxH * (isTablet ? 0.36 : 0.365))
-                .clamp(236.0, isTablet ? 392.0 : 316.0);
+      child: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          // 第 1 层（SafeArea 之外全出血铺满）：手绘圣殿音律蛋主视觉场景，异常时无损回退矢量星云
+          Positioned.fill(
+            child: Image.asset(
+              KinAssetCatalog.awakeningEggScene,
+              fit: BoxFit.cover,
+              alignment: const Alignment(0.0, -0.18),
+              gaplessPlayback: true,
+              filterQuality: FilterQuality.medium,
+              errorBuilder: (
+                BuildContext context,
+                Object error,
+                StackTrace? stackTrace,
+              ) {
+                return CustomPaint(
+                  painter: _AwakeningBackdropPainter(
+                    theme: theme,
+                    beatPhase: beatPhase,
+                    taps: taps,
+                    paintFullFallbackNebula: true,
+                  ),
+                );
+              },
+            ),
+          ),
 
-            return Stack(
-              children: <Widget>[
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: RepaintBoundary(
-                      child: CustomPaint(
-                        painter: _AwakeningBackdropPainter(
-                          theme: theme,
-                          beatPhase: beatPhase,
-                          taps: taps,
-                        ),
-                      ),
-                    ),
+          // 第 2 层（SafeArea 之外全出血叠加）：明暗双极可读性渐晕遮罩 + 穹顶 76 BPM 神圣光束与上浮星尘
+          Positioned.fill(
+            child: IgnorePointer(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _AwakeningBackdropPainter(
+                    theme: theme,
+                    beatPhase: beatPhase,
+                    taps: taps,
+                    paintFullFallbackNebula: false,
                   ),
                 ),
-                Positioned.fill(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: theme.spacing.md,
-                      vertical: theme.spacing.xs,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        _AwakeningEntranceTopBar(
-                          taps: taps,
-                          onSkip: _handleSkip,
-                        ),
-                        Expanded(
-                          child: Center(
-                            child: SingleChildScrollView(
-                              child: ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  maxWidth: stageMaxWidth,
-                                ),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: <Widget>[
-                                    Semantics(
+              ),
+            ),
+          ),
+
+          // 第 3 层（SafeArea 之内）：磨砂玻璃顶栏、中上部全透明留白晶石蛋共鸣光环舞台与紧凑底部仪式台座
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
+                final double maxW =
+                    constraints.maxWidth.isFinite ? constraints.maxWidth : 390.0;
+                final double maxH = constraints.maxHeight.isFinite
+                    ? constraints.maxHeight
+                    : 844.0;
+                final bool isTablet = maxW >= 620.0;
+                final double stageMaxWidth = isTablet ? 520.0 : 432.0;
+                final double eggStageWidth = math
+                    .min(
+                      maxW - theme.spacing.md * 2.0,
+                      isTablet ? 440.0 : 348.0,
+                    )
+                    .clamp(220.0, 440.0);
+                final double eggStageHeight =
+                    (maxH * (isTablet ? 0.38 : 0.40)).clamp(240.0, 420.0);
+                final double bodyMinHeight =
+                    math.max(0.0, maxH - 68.0 - theme.spacing.xs * 2.0);
+
+                return Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: theme.spacing.md,
+                    vertical: theme.spacing.xs,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      _AwakeningEntranceTopBar(
+                        taps: taps,
+                        onSkip: _handleSkip,
+                      ),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: bodyMinHeight,
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: <Widget>[
+                                Padding(
+                                  padding: EdgeInsets.only(
+                                    top: isTablet
+                                        ? theme.spacing.sm
+                                        : theme.spacing.xxs,
+                                  ),
+                                  child: Center(
+                                    child: Semantics(
                                       button: true,
                                       label: 'Tap the Beat Egg',
                                       child: GestureDetector(
@@ -298,34 +339,45 @@ class _AwakeningScreenState extends State<AwakeningScreen>
                                         ),
                                       ),
                                     ),
-                                    SizedBox(height: theme.spacing.xs),
-                                    _AwakeningMeasurePlinth(
-                                      taps: taps,
-                                      beatPhase: beatPhase,
-                                      onTapEgg: _handleEggTap,
-                                    ),
-                                    SizedBox(height: theme.spacing.sm),
-                                    _AwakeningChamberFooter(theme: theme),
-                                  ],
+                                  ),
                                 ),
-                              ),
+                                Center(
+                                  child: ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      maxWidth: stageMaxWidth,
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: <Widget>[
+                                        _AwakeningMeasurePlinth(
+                                          taps: taps,
+                                          beatPhase: beatPhase,
+                                          onTapEgg: _handleEggTap,
+                                        ),
+                                        SizedBox(height: theme.spacing.xs),
+                                        _AwakeningChamberFooter(theme: theme),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            );
-          },
-        ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// 唤醒仪式顶部圣殿迎宾栏组件。
+/// 唤醒仪式顶部磨砂温室玻璃迎宾栏组件。
 class _AwakeningEntranceTopBar extends StatelessWidget {
   /// 构造唤醒仪式顶部圣殿迎宾栏。
   const _AwakeningEntranceTopBar({
@@ -342,46 +394,84 @@ class _AwakeningEntranceTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final KinThemeData theme = KinThemeScope.of(context);
+    final KinColorTokens c = theme.colors;
     final int remaining =
         (OnboardingState.requiredAwakeningTaps - taps).clamp(0, 3);
     final String sanctuaryTag = remaining == 0
         ? 'SHELL RESONANCE FULL'
         : 'CONSERVATORY · LYRA EGG';
 
+    final Color pillBg = theme.isLight
+        ? c.surface.withValues(alpha: 0.88)
+        : c.surfaceElevated.withValues(alpha: 0.72);
+    final Color pillBorder = Color.lerp(
+      c.borderStrong,
+      c.primary,
+      theme.isLight ? 0.24 : 0.28,
+    )!;
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              const KinBadge(
-                label: '76 BPM · AWAKENING RITUAL',
-                tone: KinBadgeTone.accent,
-                icon: KinIconGlyph.musicNote,
-              ),
-              const SizedBox(height: 4.0),
-              Padding(
-                padding: const EdgeInsets.only(left: 4.0),
-                child: Text(
-                  sanctuaryTag,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.typography.caption.copyWith(
-                    color: theme.colors.inkSecondary,
-                    letterSpacing: 0.9,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: pillBg,
+                borderRadius:
+                    BorderRadius.circular(theme.surface.controlRadius),
+                border: Border.all(
+                  color: pillBorder.withValues(alpha: 0.85),
+                  width: 1.0,
+                ),
+                boxShadow: <BoxShadow>[
+                  BoxShadow(
+                    color: c.bevelShadow.withValues(
+                      alpha: theme.isLight ? 0.14 : 0.34,
+                    ),
+                    blurRadius: 10.0,
+                    offset: const Offset(0.0, 3.0),
                   ),
+                ],
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8.0, 6.0, 11.0, 6.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    const KinBadge(
+                      label: '76 BPM · AWAKENING RITUAL',
+                      tone: KinBadgeTone.accent,
+                      icon: KinIconGlyph.musicNote,
+                      compact: true,
+                    ),
+                    const SizedBox(height: 3.0),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 3.0),
+                      child: Text(
+                        sanctuaryTag,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.typography.caption.copyWith(
+                          color: c.inkPrimary,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.85,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
         SizedBox(width: theme.spacing.xs),
         KinButton(
           key: const ValueKey<String>('onboarding_skip_btn'),
           label: 'Skip',
-          variant: KinButtonVariant.ghost,
+          variant: KinButtonVariant.secondary,
           compact: true,
           onPressed: onSkip,
         ),
@@ -390,7 +480,7 @@ class _AwakeningEntranceTopBar extends StatelessWidget {
   }
 }
 
-/// 晶石音律蛋下方的共鸣乐句台座面板（承载灵宠谱号状态、主副标题、三联节拍印记与主召唤按钮）。
+/// 晶石音律蛋下方的紧凑磨砂鎏金温室玻璃仪式台座面板（让中上部主视觉音律蛋占据约 45-50% 画面呼吸空间）。
 class _AwakeningMeasurePlinth extends StatelessWidget {
   /// 构造共鸣乐句台座面板。
   const _AwakeningMeasurePlinth({
@@ -418,21 +508,30 @@ class _AwakeningMeasurePlinth extends StatelessWidget {
 
     return KinCard(
       elevated: true,
+      translucent: true,
       padding: EdgeInsets.fromLTRB(
         theme.spacing.md,
+        theme.spacing.sm,
+        theme.spacing.md,
         theme.spacing.sm + 2.0,
-        theme.spacing.md,
-        theme.spacing.md,
       ),
       decorators: <IKinSurfaceDecorator>[
+        if (taps > 0)
+          BeatGlowDecorator(
+            beatPhase: beatPhase,
+            glowColor: theme.colors.glowPrimary,
+            intensity: 0.35 + taps * 0.18,
+          ),
         HardBevelDecorator(
           bevelCut: theme.surface.bevelCut,
           borderColor: taps > 0
               ? theme.colors.primary
-              : theme.colors.borderStrong,
-        ),
-        GrainAuraDecorator(
-          beatPhase: beatPhase,
+              : Color.lerp(
+                  theme.colors.borderStrong,
+                  theme.colors.primary,
+                  0.28,
+                ),
+          accentCorners: taps > 0,
         ),
       ],
       child: Column(
@@ -443,7 +542,7 @@ class _AwakeningMeasurePlinth extends StatelessWidget {
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 8.0,
-            runSpacing: 6.0,
+            runSpacing: 4.0,
             children: <Widget>[
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -453,12 +552,13 @@ class _AwakeningMeasurePlinth extends StatelessWidget {
                     size: 14.0,
                     color: theme.colors.primary,
                   ),
-                  const SizedBox(width: 6.0),
+                  const SizedBox(width: 5.0),
                   Text(
                     'SOLAR HARP EMBRYO · LYRA',
                     style: theme.typography.caption.copyWith(
                       color: theme.colors.primary,
-                      letterSpacing: 0.85,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
                     ),
                   ),
                 ],
@@ -471,31 +571,35 @@ class _AwakeningMeasurePlinth extends StatelessWidget {
                     beatPhase: beatPhase,
                     taps: taps,
                   ),
-                  const SizedBox(width: 8.0),
+                  const SizedBox(width: 7.0),
                   KinBadge(
                     label: measureStatus,
                     tone: taps >= requiredTaps
                         ? KinBadgeTone.success
-                        : KinBadgeTone.neutral,
+                        : (taps > 0
+                            ? KinBadgeTone.primary
+                            : KinBadgeTone.neutral),
                     compact: true,
                   ),
                 ],
               ),
             ],
           ),
-          SizedBox(height: theme.spacing.sm),
+          SizedBox(height: theme.spacing.xs + 2.0),
           Text(
             'Three heartbeats awaken your first Kin.',
             textAlign: TextAlign.center,
             style: theme.typography.headline,
           ),
-          const SizedBox(height: 6.0),
+          const SizedBox(height: 4.0),
           Text(
             'Feel the 76 BPM pulse and strike the luminous shell.',
             textAlign: TextAlign.center,
-            style: theme.typography.bodySmall,
+            style: theme.typography.bodySmall.copyWith(
+              color: theme.colors.inkSecondary,
+            ),
           ),
-          SizedBox(height: theme.spacing.md),
+          SizedBox(height: theme.spacing.sm),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
@@ -516,7 +620,7 @@ class _AwakeningMeasurePlinth extends StatelessWidget {
               ],
             ],
           ),
-          SizedBox(height: theme.spacing.md),
+          SizedBox(height: theme.spacing.sm),
           KinButton(
             label: 'Tap the Beat Egg',
             leadingIcon: KinIconGlyph.sparkle,
@@ -560,16 +664,18 @@ class _HarmonicPulseMeter extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
           for (int i = 0; i < weights.length; i++)
-            Container(
-              width: 3.0,
-              height: (4.0 +
-                      10.0 *
-                          weights[i] *
-                          (0.38 + 0.45 * pulse + 0.06 * taps))
-                  .clamp(4.0, 14.0),
+            DecoratedBox(
               decoration: BoxDecoration(
                 color: i == 2 ? theme.colors.primary : theme.colors.accent,
                 borderRadius: BorderRadius.circular(2.0),
+              ),
+              child: SizedBox(
+                width: 3.0,
+                height: (4.0 +
+                        10.0 *
+                            weights[i] *
+                            (0.38 + 0.45 * pulse + 0.06 * taps))
+                    .clamp(4.0, 14.0),
               ),
             ),
         ],
@@ -611,16 +717,27 @@ class _HarmonicStaffConnector extends StatelessWidget {
             : theme.colors.borderSubtle;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16.0, left: 4.0, right: 4.0),
+      padding: const EdgeInsets.only(bottom: 15.0, left: 4.0, right: 4.0),
       child: SizedBox(
-        width: 22.0,
+        width: 24.0,
         height: 6.0,
         child: Center(
-          child: Container(
-            height: active ? 2.5 : 1.6,
+          child: DecoratedBox(
             decoration: BoxDecoration(
               color: barColor,
               borderRadius: BorderRadius.circular(2.0),
+              boxShadow: active
+                  ? <BoxShadow>[
+                      BoxShadow(
+                        color: theme.colors.glowPrimary.withValues(alpha: 0.42),
+                        blurRadius: 6.0,
+                      ),
+                    ]
+                  : const <BoxShadow>[],
+            ),
+            child: SizedBox(
+              width: 24.0,
+              height: active ? 2.6 : 1.6,
             ),
           ),
         ),
@@ -629,7 +746,7 @@ class _HarmonicStaffConnector extends StatelessWidget {
   }
 }
 
-/// 单颗心跳唤醒节拍印记指示器组件（含双环共鸣光晕与拍序铭文）。
+/// 单颗心跳唤醒节拍印记指示器组件（含双环共鸣宝石光晕与拍序铭文）。
 class _HeartbeatPipIndicator extends StatelessWidget {
   /// 构造单颗心跳唤醒印记组件。
   const _HeartbeatPipIndicator({
@@ -672,16 +789,16 @@ class _HeartbeatPipIndicator extends StatelessWidget {
             ? Color.lerp(
                 theme.colors.surface,
                 theme.colors.accent,
-                theme.isLight ? 0.14 : 0.20,
+                theme.isLight ? 0.16 : 0.24,
               )!
-            : theme.colors.surface;
+            : theme.colors.surface.withValues(alpha: 0.88);
     final Color border = illuminated
         ? theme.colors.primary
         : isNextTarget
             ? Color.lerp(
                 theme.colors.accent,
                 theme.colors.primary,
-                0.35 * pulse,
+                0.38 * pulse,
               )!
             : theme.colors.borderStrong;
     final Color iconColor = illuminated
@@ -693,23 +810,20 @@ class _HeartbeatPipIndicator extends StatelessWidget {
         ? theme.colors.primary
         : isNextTarget
             ? theme.colors.inkPrimary
-            : theme.colors.inkMuted;
+            : theme.colors.inkSecondary;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Container(
-          width: 52.0,
-          height: 52.0,
-          padding: const EdgeInsets.all(3.5),
+        DecoratedBox(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
               color: illuminated
-                  ? theme.colors.primary.withValues(alpha: 0.55)
+                  ? theme.colors.primary.withValues(alpha: 0.65)
                   : isNextTarget
                       ? theme.colors.accent.withValues(
-                          alpha: (0.28 + 0.46 * pulse).clamp(0.15, 0.85),
+                          alpha: (0.32 + 0.48 * pulse).clamp(0.18, 0.88),
                         )
                       : theme.colors.borderSubtle,
               width: 1.4,
@@ -722,43 +836,51 @@ class _HeartbeatPipIndicator extends StatelessWidget {
                               : theme.colors.glowAccent)
                           .withValues(
                         alpha: illuminated
-                            ? (theme.isLight ? 0.26 : 0.42)
-                            : (0.14 + 0.24 * pulse),
+                            ? (theme.isLight ? 0.30 : 0.48)
+                            : (0.16 + 0.26 * pulse),
                       ),
-                      blurRadius: illuminated ? 12.0 : 9.0,
-                      spreadRadius: 0.5,
+                      blurRadius: illuminated ? 13.0 : 9.0,
+                      spreadRadius: 0.6,
                     ),
                   ]
                 : const <BoxShadow>[],
           ),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            decoration: BoxDecoration(
-              color: fill,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: border,
-                width: theme.surface.strongStrokeWidth,
+          child: Padding(
+            padding: const EdgeInsets.all(3.0),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: 40.0,
+              height: 40.0,
+              decoration: BoxDecoration(
+                color: fill,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: border,
+                  width: theme.surface.strongStrokeWidth,
+                ),
               ),
-            ),
-            alignment: Alignment.center,
-            child: KinGlyphIcon(
-              glyph: illuminated
-                  ? KinIconGlyph.heart
-                  : isNextTarget
-                      ? KinIconGlyph.sparkle
-                      : KinIconGlyph.musicNote,
-              size: 18.0,
-              color: iconColor,
+              alignment: Alignment.center,
+              child: KinGlyphIcon(
+                glyph: illuminated
+                    ? KinIconGlyph.heart
+                    : isNextTarget
+                        ? KinIconGlyph.sparkle
+                        : KinIconGlyph.musicNote,
+                size: 16.5,
+                color: iconColor,
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 5.0),
+        const SizedBox(height: 4.0),
         Text(
           _beatRomanLabel(index),
           style: theme.typography.caption.copyWith(
             color: labelColor,
-            fontSize: 10.5,
+            fontSize: 10.2,
+            fontWeight: illuminated || isNextTarget
+                ? FontWeight.w700
+                : FontWeight.w600,
             letterSpacing: 0.75,
           ),
         ),
@@ -767,7 +889,7 @@ class _HeartbeatPipIndicator extends StatelessWidget {
   }
 }
 
-/// 唤醒圣殿底部节拍铭文边饰条组件。
+/// 唤醒圣殿底部节拍铭文边饰条组件（保留 `Flexible + FittedBox` 零溢出防护并强化双极可读性）。
 class _AwakeningChamberFooter extends StatelessWidget {
   /// 构造底部节拍铭文边饰条。
   const _AwakeningChamberFooter({required this.theme});
@@ -777,56 +899,83 @@ class _AwakeningChamberFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color lineColor = theme.colors.borderStrong.withValues(alpha: 0.55);
+    final Color lineColor = theme.colors.borderStrong.withValues(alpha: 0.60);
+    final Color pillFill = theme.isLight
+        ? theme.colors.surface.withValues(alpha: 0.82)
+        : theme.colors.surfaceElevated.withValues(alpha: 0.64);
 
     return Row(
       children: <Widget>[
         Expanded(
-          child: Container(height: 1.0, color: lineColor),
+          child: SizedBox(
+            height: 1.0,
+            child: ColoredBox(color: lineColor),
+          ),
         ),
         Flexible(
-          flex: 6,
+          flex: 7,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10.0),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  KinGlyphIcon(
-                    glyph: KinIconGlyph.sanctuary,
-                    size: 13.0,
-                    color: theme.colors.accent,
+            padding: const EdgeInsets.symmetric(horizontal: 8.0),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: pillFill,
+                borderRadius:
+                    BorderRadius.circular(theme.surface.pillRadius),
+                border: Border.all(
+                  color: theme.colors.borderSubtle.withValues(alpha: 0.75),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10.0,
+                  vertical: 3.5,
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      KinGlyphIcon(
+                        glyph: KinIconGlyph.sanctuary,
+                        size: 12.5,
+                        color: theme.colors.accent,
+                      ),
+                      const SizedBox(width: 6.0),
+                      Text(
+                        '4/4 ADAGIO · INSTANT ZERO-FORM PLAY',
+                        style: theme.typography.caption.copyWith(
+                          color: theme.colors.inkPrimary,
+                          fontSize: 10.2,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 6.0),
-                  Text(
-                    '4/4 ADAGIO · INSTANT ZERO-FORM PLAY',
-                    style: theme.typography.caption.copyWith(
-                      color: theme.colors.inkSecondary,
-                      fontSize: 10.5,
-                      letterSpacing: 0.85,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
         ),
         Expanded(
-          child: Container(height: 1.0, color: lineColor),
+          child: SizedBox(
+            height: 1.0,
+            child: ColoredBox(color: lineColor),
+          ),
         ),
       ],
     );
   }
 }
 
-/// 孵蛋唤醒背景多层极光帷幕与随拍旋转谐音光芒绘制器。
+/// 孵蛋唤醒全屏双极可读性渐晕遮罩、天窗 76 BPM 神圣光束与无资产回退星云绘制器。
 class _AwakeningBackdropPainter extends CustomPainter {
-  /// 构造孵蛋唤醒背景极光与星芒绘制器。
+  /// 构造孵蛋唤醒背景氛围遮罩与神圣光束绘制器。
   const _AwakeningBackdropPainter({
     required this.theme,
     required this.beatPhase,
     required this.taps,
+    this.paintFullFallbackNebula = false,
   });
 
   /// 当前双极主题令牌包。
@@ -838,6 +987,9 @@ class _AwakeningBackdropPainter extends CustomPainter {
   /// 当前已完成的心跳唤醒点击次数（0 到 3）。
   final int taps;
 
+  /// 当图片资源未命中时是否绘制完整矢量圣殿星云底幕。
+  final bool paintFullFallbackNebula;
+
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) {
@@ -845,13 +997,115 @@ class _AwakeningBackdropPainter extends CustomPainter {
     }
     final double phase = beatPhase % 1.0;
     final double pulse = math.exp(-3.6 * phase);
-    final Offset focal = Offset(size.width * 0.5, size.height * 0.34);
-    final double reach = size.longestSide * 0.78;
     final bool isLight = theme.isLight;
+    final Offset skylightOrigin = Offset(size.width * 0.5, size.height * 0.16);
+    final Offset eggFocal = Offset(size.width * 0.5, size.height * 0.34);
+    final double reach = size.longestSide * 0.82;
 
-    // 1. 圣殿星云多层径向体积底光，消除暗夜空洞感
-    final double tapGlowBoost = taps * 0.045;
-    final Rect nebulaBounds = Rect.fromCircle(center: focal, radius: reach);
+    if (paintFullFallbackNebula) {
+      _paintFallbackSanctuaryVault(canvas, size, eggFocal, reach, pulse);
+    }
+
+    // 1. 双极可读性氛围渐晕遮罩：保留中上部手绘晶石蛋完全通透鲜亮，同时确保顶栏与底坞 >= 4.5:1 高对比度
+    final List<Color> scrimColors = isLight
+        ? const <Color>[
+            Color(0xB4F7F3EA),
+            Color(0x52F7F3EA),
+            Color(0x18F7F3EA),
+            Color(0x1CF7F3EA),
+            Color(0xACF7F3EA),
+            Color(0xDAF7F3EA),
+          ]
+        : const <Color>[
+            Color(0x7A070B18),
+            Color(0x22070B18),
+            Color(0x00070B18),
+            Color(0x0A070B18),
+            Color(0x90070B18),
+            Color(0xC2070B18),
+          ];
+
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          Offset.zero,
+          Offset(0.0, size.height),
+          scrimColors,
+          const <double>[0.0, 0.14, 0.31, 0.52, 0.72, 1.0],
+        ),
+    );
+
+    // 2. 穹顶天窗轻盈 76 BPM 旋转神圣光束与柔和极光薄纱（低透明度增强手绘光影层次，绝不遮盖原画）
+    const int rayCount = 10;
+    const double rayPitch = (math.pi * 2.0) / rayCount;
+    final double godRayRotation = phase * rayPitch;
+    _paintSkylightGodRays(
+      canvas: canvas,
+      origin: skylightOrigin,
+      maxRadius: size.height * 0.62,
+      rotation: godRayRotation,
+      halfSpreadRad: 0.055 + 0.010 * pulse,
+      innerColor: theme.colors.particleGold.withValues(
+        alpha: (isLight ? 0.10 : 0.14) + taps * 0.02 + 0.04 * pulse,
+      ),
+      midColor: theme.colors.particleCyan.withValues(
+        alpha: (isLight ? 0.04 : 0.06) + taps * 0.01,
+      ),
+    );
+
+    _paintAuroraVeil(
+      canvas: canvas,
+      size: size,
+      anchorY: size.height * 0.18,
+      amplitude: size.height * 0.036,
+      thickness: size.height * 0.11,
+      phaseAngle: phase * math.pi * 2.0,
+      colorA: theme.colors.particleCyan.withValues(
+        alpha: (isLight ? 0.07 : 0.11) + taps * 0.015,
+      ),
+      colorB: theme.colors.particleGold.withValues(
+        alpha: (isLight ? 0.06 : 0.10) + taps * 0.015,
+      ),
+    );
+
+    // 3. 沿穹顶天窗缓缓上浮的微缩音律星尘微粒
+    for (int s = 0; s < 14; s++) {
+      final double normX = (s * 0.618034 + 0.09) % 1.0;
+      final double baseNormY = (s * 0.381966 + 0.05) % 0.62;
+      final double driftY = (baseNormY - phase * 0.06 + 1.0) % 0.62;
+      final double twinkle =
+          0.5 + 0.5 * math.sin(phase * math.pi * 2.0 + s * 1.4);
+      final Offset motePos = Offset(
+        size.width * (0.08 + normX * 0.84),
+        size.height * (0.05 + driftY),
+      );
+      final double starR = (1.8 + (s % 3) * 1.1) * (0.75 + 0.35 * twinkle);
+      final Color starColor = s.isEven
+          ? theme.colors.particleGold
+          : theme.colors.particleCyan;
+      _drawFourPointStar(
+        canvas,
+        motePos,
+        starR,
+        starColor.withValues(
+          alpha: ((isLight ? 0.18 : 0.30) * twinkle + taps * 0.03)
+              .clamp(0.06, 0.56),
+        ),
+      );
+    }
+  }
+
+  /// 在无图片资产的极端回退环境下绘制深邃温室拱顶与中心能量光晕。
+  void _paintFallbackSanctuaryVault(
+    Canvas canvas,
+    Size size,
+    Offset focal,
+    double reach,
+    double pulse,
+  ) {
+    final bool isLight = theme.isLight;
+    final double tapBoost = taps * 0.04;
     canvas.drawRect(
       Offset.zero & size,
       Paint()
@@ -860,165 +1114,63 @@ class _AwakeningBackdropPainter extends CustomPainter {
           reach,
           <Color>[
             theme.colors.particleGold.withValues(
-              alpha: (isLight ? 0.20 : 0.28) + tapGlowBoost + 0.06 * pulse,
+              alpha: (isLight ? 0.24 : 0.32) + tapBoost + 0.06 * pulse,
             ),
             theme.colors.particleCyan.withValues(
-              alpha: (isLight ? 0.13 : 0.20) + tapGlowBoost * 0.7,
+              alpha: (isLight ? 0.14 : 0.22) + tapBoost * 0.7,
             ),
-            theme.colors.surfaceElevated.withValues(
-              alpha: isLight ? 0.45 : 0.55,
-            ),
+            theme.colors.surfaceElevated,
             theme.colors.canvas,
           ],
-          const <double>[0.0, 0.30, 0.64, 1.0],
+          const <double>[0.0, 0.28, 0.64, 1.0],
         ),
     );
-    if (nebulaBounds.isEmpty) {
-      return;
-    }
+  }
 
-    // 2. 上下双层流动宇宙极光丝带（随节拍相位平滑起伏）
-    _paintAuroraRibbon(
-      canvas: canvas,
-      size: size,
-      anchorY: size.height * 0.20,
-      amplitude: size.height * 0.055,
-      thickness: size.height * 0.15,
-      phaseAngle: phase * math.pi * 2.0,
-      colorA: theme.colors.particleCyan.withValues(
-        alpha: (isLight ? 0.12 : 0.19) + taps * 0.025,
-      ),
-      colorB: theme.colors.particleGold.withValues(
-        alpha: (isLight ? 0.10 : 0.16) + taps * 0.025,
-      ),
-    );
-    _paintAuroraRibbon(
-      canvas: canvas,
-      size: size,
-      anchorY: size.height * 0.52,
-      amplitude: size.height * 0.045,
-      thickness: size.height * 0.13,
-      phaseAngle: -phase * math.pi * 2.0 + 1.1,
-      colorA: theme.colors.particleGold.withValues(
-        alpha: (isLight ? 0.09 : 0.15) + taps * 0.02,
-      ),
-      colorB: theme.colors.particleEmber.withValues(
-        alpha: (isLight ? 0.07 : 0.13) + taps * 0.02,
-      ),
-    );
+  /// 绘制从顶部天窗向下倾泻的半透明旋转神圣光束。
+  void _paintSkylightGodRays({
+    required Canvas canvas,
+    required Offset origin,
+    required double maxRadius,
+    required double rotation,
+    required double halfSpreadRad,
+    required Color innerColor,
+    required Color midColor,
+  }) {
+    const int beamCount = 7;
+    final Paint rayPaint = Paint()
+      ..shader = ui.Gradient.radial(
+        origin,
+        maxRadius,
+        <Color>[
+          innerColor,
+          midColor,
+          midColor.withValues(alpha: 0.0),
+        ],
+        const <double>[0.0, 0.56, 1.0],
+      );
 
-    // 3. 随节拍相位（0..1）平滑旋转的双层谐音放射光芒扇束
-    const int primaryRayCount = 12;
-    const double rayPitch = (math.pi * 2.0) / primaryRayCount;
-    final double primaryRotation = phase * rayPitch;
-    final double secondaryRotation = -phase * rayPitch + rayPitch * 0.5;
-
-    _paintHarmonicRayFan(
-      canvas: canvas,
-      origin: focal,
-      maxRadius: reach * 0.92,
-      rayCount: primaryRayCount,
-      rotation: primaryRotation,
-      halfSpreadRad: 0.075 + 0.012 * pulse,
-      innerColor: theme.colors.particleGold.withValues(
-        alpha: (isLight ? 0.18 : 0.24) + taps * 0.03 + 0.06 * pulse,
-      ),
-      midColor: theme.colors.particleCyan.withValues(
-        alpha: (isLight ? 0.06 : 0.10) + taps * 0.015,
-      ),
-    );
-    _paintHarmonicRayFan(
-      canvas: canvas,
-      origin: focal,
-      maxRadius: reach * 0.78,
-      rayCount: primaryRayCount,
-      rotation: secondaryRotation,
-      halfSpreadRad: 0.052,
-      innerColor: theme.colors.particleCyan.withValues(
-        alpha: (isLight ? 0.14 : 0.20) + taps * 0.025 + 0.04 * pulse,
-      ),
-      midColor: theme.colors.particleGold.withValues(
-        alpha: isLight ? 0.04 : 0.07,
-      ),
-    );
-
-    // 4. 音乐温室穹顶星盘刻度环与星座微尘
-    final double baseR = size.shortestSide * 0.36;
-    for (int ring = 1; ring <= 4; ring++) {
-      final double radius = baseR * (0.58 + ring * 0.30 + pulse * 0.035);
-      final Color ringColor =
-          ring.isOdd ? theme.colors.primary : theme.colors.accent;
-      canvas.drawCircle(
-        focal,
-        radius,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = ring == 2 ? 1.5 : 1.0
-          ..color = ringColor.withValues(
-            alpha: ((isLight ? 0.12 : 0.16) + taps * 0.03 + 0.05 * pulse)
-                .clamp(0.06, 0.36),
-          ),
-      );
-    }
-
-    // 星盘拍号刻度线与星芒节点
-    const int tickCount = 24;
-    final double tickRingR = baseR * 1.18;
-    for (int i = 0; i < tickCount; i++) {
-      final double angle =
-          primaryRotation * 0.5 + (i * math.pi * 2.0 / tickCount);
-      final bool isDownbeatTick = i % 6 == 0;
-      final double inner = tickRingR - (isDownbeatTick ? 8.0 : 4.0);
-      final double outer = tickRingR + (isDownbeatTick ? 8.0 : 4.0);
-      final Offset p0 = Offset(
-        focal.dx + math.cos(angle) * inner,
-        focal.dy + math.sin(angle) * inner,
-      );
-      final Offset p1 = Offset(
-        focal.dx + math.cos(angle) * outer,
-        focal.dy + math.sin(angle) * outer,
-      );
-      canvas.drawLine(
-        p0,
-        p1,
-        Paint()
-          ..strokeWidth = isDownbeatTick ? 1.8 : 1.0
-          ..strokeCap = StrokeCap.round
-          ..color = (isDownbeatTick
-                  ? theme.colors.primary
-                  : theme.colors.accent)
-              .withValues(alpha: isDownbeatTick ? 0.36 : 0.18),
-      );
-    }
-
-    // 远景漂浮星座菱星
-    for (int s = 0; s < 14; s++) {
-      final double normX = ((s * 0.618034 + 0.11) % 1.0);
-      final double normY = ((s * 0.381966 + 0.07) % 0.86);
-      final double twinkle =
-          0.5 + 0.5 * math.sin(phase * math.pi * 2.0 + s * 1.3);
-      final Offset starCenter = Offset(
-        size.width * (0.06 + normX * 0.88),
-        size.height * (0.08 + normY * 0.82),
-      );
-      final double starR = (2.2 + (s % 3) * 1.3) * (0.75 + 0.35 * twinkle);
-      final Color starColor = s.isEven
-          ? theme.colors.particleGold
-          : theme.colors.particleCyan;
-      _drawFourPointStar(
-        canvas,
-        starCenter,
-        starR,
-        starColor.withValues(
-          alpha: ((isLight ? 0.22 : 0.34) * twinkle + taps * 0.04)
-              .clamp(0.08, 0.68),
-        ),
-      );
+    for (int i = 0; i < beamCount; i++) {
+      final double spreadFactor = (i - (beamCount - 1) * 0.5) * 0.22;
+      final double a =
+          math.pi * 0.5 + spreadFactor + math.sin(rotation + i) * 0.04;
+      final Path beam = Path()
+        ..moveTo(origin.dx, origin.dy)
+        ..lineTo(
+          origin.dx + math.cos(a - halfSpreadRad) * maxRadius,
+          origin.dy + math.sin(a - halfSpreadRad) * maxRadius,
+        )
+        ..lineTo(
+          origin.dx + math.cos(a + halfSpreadRad) * maxRadius,
+          origin.dy + math.sin(a + halfSpreadRad) * maxRadius,
+        )
+        ..close();
+      canvas.drawPath(beam, rayPaint);
     }
   }
 
-  /// 绘制单条横向柔和极光波浪帷幕。
-  void _paintAuroraRibbon({
+  /// 绘制穹顶高处轻柔起伏的半透明极光薄纱。
+  void _paintAuroraVeil({
     required Canvas canvas,
     required Size size,
     required double anchorY,
@@ -1072,47 +1224,6 @@ class _AwakeningBackdropPainter extends CustomPainter {
     );
   }
 
-  /// 绘制一圈围绕核心平滑旋转的锥形谐音光芒扇束。
-  void _paintHarmonicRayFan({
-    required Canvas canvas,
-    required Offset origin,
-    required double maxRadius,
-    required int rayCount,
-    required double rotation,
-    required double halfSpreadRad,
-    required Color innerColor,
-    required Color midColor,
-  }) {
-    final double step = (math.pi * 2.0) / rayCount;
-    final Paint rayPaint = Paint()
-      ..shader = ui.Gradient.radial(
-        origin,
-        maxRadius,
-        <Color>[
-          innerColor,
-          midColor,
-          midColor.withValues(alpha: 0.0),
-        ],
-        const <double>[0.0, 0.52, 1.0],
-      );
-
-    for (int i = 0; i < rayCount; i++) {
-      final double a = rotation + i * step;
-      final Path beam = Path()
-        ..moveTo(origin.dx, origin.dy)
-        ..lineTo(
-          origin.dx + math.cos(a - halfSpreadRad) * maxRadius,
-          origin.dy + math.sin(a - halfSpreadRad) * maxRadius,
-        )
-        ..lineTo(
-          origin.dx + math.cos(a + halfSpreadRad) * maxRadius,
-          origin.dy + math.sin(a + halfSpreadRad) * maxRadius,
-        )
-        ..close();
-      canvas.drawPath(beam, rayPaint);
-    }
-  }
-
   /// 绘制四角菱形星芒装饰。
   void _drawFourPointStar(
     Canvas canvas,
@@ -1138,13 +1249,14 @@ class _AwakeningBackdropPainter extends CustomPainter {
   bool shouldRepaint(_AwakeningBackdropPainter oldDelegate) {
     return oldDelegate.theme != theme ||
         oldDelegate.beatPhase != beatPhase ||
-        oldDelegate.taps != taps;
+        oldDelegate.taps != taps ||
+        oldDelegate.paintFullFallbackNebula != paintFullFallbackNebula;
   }
 }
 
-/// 76 BPM 半透明体积光晶石音律蛋、内部幼灵剪影、发光脉络裂纹与环绕音符星尘绘制器。
+/// 叠加于手绘晶石音律蛋之上的纯透明 76 BPM 星盘花丝光环、节拍声波激波、点击裂变星芒与环轨音符特效绘制器（绝不绘制不透明几何蛋壳遮挡原画）。
 class _AwakeningEggPainter extends CustomPainter {
-  /// 构造半透明晶石音律蛋与共鸣舞台自绘器。
+  /// 构造纯透明 76 BPM 谐音光环与共鸣特效绘制器。
   const _AwakeningEggPainter({
     required this.theme,
     required this.beatPhase,
@@ -1171,926 +1283,440 @@ class _AwakeningEggPainter extends CustomPainter {
     }
     final double phase = beatPhase % 1.0;
     final double pulse = math.exp(-3.8 * phase);
-    final double breathScale =
-        1.0 + 0.032 * pulse + 0.042 * rippleEnergy + taps * 0.012;
-    final Offset center = Offset(size.width * 0.5, size.height * 0.465);
-    final double unit = size.shortestSide * 0.44;
+    final Offset center = Offset(size.width * 0.5, size.height * 0.48);
+    final double unit = size.shortestSide * 0.45;
 
-    // 1. 底部圣殿共鸣祭坛基座与上射聚光束
-    _paintResonatorPedestal(canvas, size, center, unit, phase, pulse);
+    // 1. 中空环形体积光晕（中心完全透明不遮挡手绘晶石蛋，仅在外围形成随点击 0->3 递进的金青辉光环）
+    _paintAnnularResonanceHalo(canvas, center, unit, pulse);
 
-    // 2. 随拍扩散的谐音声波环与点击瞬态激波环
-    _paintHarmonicSoundwaveRings(canvas, center, unit, phase, pulse);
+    // 2. 缓缓旋转的双层同心天体星盘花丝圆弧与 24 拍精密刻度
+    _paintRotatingAstrolabeFiligree(canvas, center, unit, phase, pulse);
 
-    // 3. 后景半圈（远端遮挡）环绕音符微尘粒子
-    _paintOrbitingMusicalMotes(
-      canvas: canvas,
-      center: center,
-      unit: unit,
-      phase: phase,
-      pulse: pulse,
-      frontHemisphere: false,
-    );
+    // 3. 与 beatPhase 严格同步向外扩散的金青双色 76 BPM 节拍冲击波环
+    _paintBeatShockwaveRings(canvas, center, unit, phase, pulse);
 
-    // 4. 晶石音律蛋外层柔光体积辉光
-    final double eggW = unit * 0.62 * breathScale;
-    final double eggH = unit * 0.80 * breathScale;
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: center,
-        width: eggW * 2.35,
-        height: eggH * 2.25,
-      ),
-      Paint()
-        ..shader = ui.Gradient.radial(
-          center,
-          eggH * 1.18,
-          <Color>[
-            theme.colors.particleGold.withValues(
-              alpha: (theme.isLight ? 0.28 : 0.42) +
-                  taps * 0.08 +
-                  0.10 * pulse,
-            ),
-            theme.colors.particleCyan.withValues(
-              alpha: (theme.isLight ? 0.14 : 0.24) + taps * 0.05,
-            ),
-            theme.colors.particleCyan.withValues(alpha: 0.0),
-          ],
-          const <double>[0.0, 0.58, 1.0],
-        ),
-    );
+    // 4. 随点击次数 0 -> 1 -> 2 -> 3 逐级点亮的顶冠圣冕弧与环绕公转音符火花
+    _paintProgressiveCrownAura(canvas, center, unit, phase, pulse);
+    _paintOrbitingHarmonicSparks(canvas, center, unit, phase, pulse);
 
-    // 5. 半透明多层体积光晶石蛋壳、晶面折射、内部幼灵剪影与随拍发光脉络
-    final Path eggPath = _buildCrystallineEggPath(center, eggW, eggH);
-    _paintTranslucentCrystalEgg(
-      canvas: canvas,
-      center: center,
-      eggW: eggW,
-      eggH: eggH,
-      eggPath: eggPath,
-      phase: phase,
-      pulse: pulse,
-    );
-
-    // 6. 前景半圈（近端掠过蛋体前方）环绕音符与星尘粒子
-    _paintOrbitingMusicalMotes(
-      canvas: canvas,
-      center: center,
-      unit: unit,
-      phase: phase,
-      pulse: pulse,
-      frontHemisphere: true,
-    );
-  }
-
-  /// 构建饱满有机的晶石灵宠蛋轮廓路径。
-  Path _buildCrystallineEggPath(Offset c, double eggW, double eggH) {
-    return Path()
-      ..moveTo(c.dx, c.dy - eggH)
-      ..cubicTo(
-        c.dx + eggW * 0.86,
-        c.dy - eggH * 0.64,
-        c.dx + eggW * 1.08,
-        c.dy + eggH * 0.42,
-        c.dx,
-        c.dy + eggH * 0.90,
-      )
-      ..cubicTo(
-        c.dx - eggW * 1.08,
-        c.dy + eggH * 0.42,
-        c.dx - eggW * 0.86,
-        c.dy - eggH * 0.64,
-        c.dx,
-        c.dy - eggH,
-      )
-      ..close();
-  }
-
-  /// 绘制托举灵宠蛋的立体谐音共鸣台座与上升聚光雾锥。
-  void _paintResonatorPedestal(
-    Canvas canvas,
-    Size size,
-    Offset eggCenter,
-    double unit,
-    double phase,
-    double pulse,
-  ) {
-    final Offset plinthCenter = Offset(
-      eggCenter.dx,
-      eggCenter.dy + unit * 0.82,
-    );
-    final double outerW = unit * 1.56;
-    final double outerH = unit * 0.34;
-    final bool isLight = theme.isLight;
-
-    // 自底座向上托举蛋体的柔和体积聚光锥
-    final Path uplightCone = Path()
-      ..moveTo(plinthCenter.dx - outerW * 0.46, plinthCenter.dy)
-      ..lineTo(eggCenter.dx - unit * 0.76, eggCenter.dy - unit * 0.45)
-      ..lineTo(eggCenter.dx + unit * 0.76, eggCenter.dy - unit * 0.45)
-      ..lineTo(plinthCenter.dx + outerW * 0.46, plinthCenter.dy)
-      ..close();
-    canvas.drawPath(
-      uplightCone,
-      Paint()
-        ..shader = ui.Gradient.linear(
-          plinthCenter,
-          Offset(eggCenter.dx, eggCenter.dy - unit * 0.45),
-          <Color>[
-            theme.colors.particleGold.withValues(
-              alpha: (isLight ? 0.18 : 0.26) + taps * 0.05 + 0.06 * pulse,
-            ),
-            theme.colors.particleCyan.withValues(
-              alpha: (isLight ? 0.06 : 0.10) + taps * 0.02,
-            ),
-            theme.colors.particleCyan.withValues(alpha: 0.0),
-          ],
-          const <double>[0.0, 0.55, 1.0],
-        ),
-    );
-
-    // 底座椭圆石盘暗层与金属描边
-    final Rect baseDisc = Rect.fromCenter(
-      center: Offset(plinthCenter.dx, plinthCenter.dy + unit * 0.05),
-      width: outerW * 1.04,
-      height: outerH * 1.08,
-    );
-    canvas.drawOval(
-      baseDisc,
-      Paint()
-        ..color = theme.colors.surfaceElevated.withValues(
-          alpha: isLight ? 0.88 : 0.92,
-        ),
-    );
-    canvas.drawOval(
-      baseDisc,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.6
-        ..color = theme.colors.borderStrong,
-    );
-
-    // 底座上层发光谐音环与呼吸涟漪
-    final Rect innerDisc = Rect.fromCenter(
-      center: plinthCenter,
-      width: outerW * (0.84 + 0.04 * pulse),
-      height: outerH * (0.76 + 0.04 * pulse),
-    );
-    canvas.drawOval(
-      innerDisc,
-      Paint()
-        ..shader = ui.Gradient.radial(
-          plinthCenter,
-          outerW * 0.5,
-          <Color>[
-            theme.colors.particleGold.withValues(
-              alpha: (isLight ? 0.34 : 0.46) + taps * 0.08,
-            ),
-            theme.colors.particleCyan.withValues(
-              alpha: (isLight ? 0.16 : 0.26) + taps * 0.05,
-            ),
-            theme.colors.surface.withValues(alpha: 0.15),
-          ],
-          const <double>[0.0, 0.62, 1.0],
-        ),
-    );
-    canvas.drawOval(
-      innerDisc,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0
-        ..color = theme.colors.primary.withValues(
-          alpha: (0.55 + 0.35 * pulse).clamp(0.0, 1.0),
-        ),
-    );
-
-    // 底座环周 12 颗节拍符文刻度点
-    const int plinthNodes = 12;
-    for (int i = 0; i < plinthNodes; i++) {
-      final double a = phase * (math.pi * 2.0 / plinthNodes) +
-          (i * math.pi * 2.0 / plinthNodes);
-      final Offset dot = Offset(
-        plinthCenter.dx + math.cos(a) * outerW * 0.46,
-        plinthCenter.dy + math.sin(a) * outerH * 0.44,
-      );
-      canvas.drawCircle(
-        dot,
-        i % 3 == 0 ? 2.4 : 1.5,
-        Paint()
-          ..color = (i % 3 == 0 ? theme.colors.primary : theme.colors.accent)
-              .withValues(alpha: i % 3 == 0 ? 0.82 : 0.48),
-      );
+    // 5. 点击瞬态（rippleEnergy > 0）黄金星暴光矛与晶裂流光射线
+    if (rippleEnergy > 0.01) {
+      _paintTapStarburstAndFractureRays(canvas, center, unit);
     }
   }
 
-  /// 绘制围绕音律蛋随 76 BPM 节拍与点击次数响应的多层声波共鸣环。
-  void _paintHarmonicSoundwaveRings(
+  /// 绘制中心完全透明的中空环形辉光带，衬托手绘晶石音律蛋轮廓而不产生任何白雾遮蔽。
+  void _paintAnnularResonanceHalo(
+    Canvas canvas,
+    Offset center,
+    double unit,
+    double pulse,
+  ) {
+    final double outerR = unit * (1.06 + taps * 0.04 + 0.04 * pulse);
+    final double ringAlpha =
+        ((theme.isLight ? 0.20 : 0.28) + taps * 0.08 + 0.08 * pulse)
+            .clamp(0.12, 0.65);
+
+    canvas.drawCircle(
+      center,
+      outerR,
+      Paint()
+        ..shader = ui.Gradient.radial(
+          center,
+          outerR,
+          <Color>[
+            const Color(0x00000000),
+            const Color(0x00000000),
+            theme.colors.particleGold.withValues(alpha: ringAlpha),
+            theme.colors.particleCyan.withValues(alpha: ringAlpha * 0.68),
+            const Color(0x00000000),
+          ],
+          const <double>[0.0, 0.44, 0.64, 0.82, 1.0],
+        ),
+    );
+  }
+
+  /// 绘制围绕手绘音律蛋轻柔旋转的同心星盘花丝分段圆弧与节拍刻度。
+  void _paintRotatingAstrolabeFiligree(
     Canvas canvas,
     Offset center,
     double unit,
     double phase,
     double pulse,
   ) {
-    final int waveCount = 2 + (taps > 0 ? 1 : 0);
-    for (int w = 0; w < waveCount; w++) {
-      final double waveProgress = (phase + w / waveCount) % 1.0;
-      final double fade = (1.0 - waveProgress).clamp(0.0, 1.0);
-      final double ringRadius = unit * (0.76 + waveProgress * (0.36 + taps * 0.05));
-      final Color waveColor =
-          w.isEven ? theme.colors.accent : theme.colors.primary;
+    final double innerR = unit * (0.70 + 0.018 * pulse);
+    final double outerR = unit * (0.88 + taps * 0.025);
+    final double rotA = phase * (math.pi * 0.5);
+    final double rotB = -phase * (math.pi * 0.5) + 0.38;
 
-      canvas.drawCircle(
-        center,
-        ringRadius,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.4 + 1.2 * fade + taps * 0.25
-          ..color = waveColor.withValues(
-            alpha: (fade * (0.34 + taps * 0.08 + 0.18 * pulse))
-                .clamp(0.0, 0.82),
-          ),
-      );
+    final double baseAlpha =
+        ((theme.isLight ? 0.34 : 0.44) + taps * 0.10 + 0.12 * pulse)
+            .clamp(0.20, 0.86);
+
+    final Paint goldArcPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4 + taps * 0.18
+      ..strokeCap = StrokeCap.round
+      ..color = theme.colors.primary.withValues(alpha: baseAlpha);
+
+    final Paint cyanArcPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.15
+      ..strokeCap = StrokeCap.round
+      ..color = theme.colors.accent.withValues(alpha: baseAlpha * 0.86);
+
+    final Rect innerRect = Rect.fromCircle(center: center, radius: innerR);
+    final Rect outerRect = Rect.fromCircle(center: center, radius: outerR);
+
+    for (int seg = 0; seg < 4; seg++) {
+      final double startA = rotA + seg * (math.pi * 0.5) + 0.14;
+      canvas.drawArc(innerRect, startA, math.pi * 0.34, false, goldArcPaint);
+
+      final double startB = rotB + seg * (math.pi * 0.5) + 0.10;
+      canvas.drawArc(outerRect, startB, math.pi * 0.30, false, cyanArcPaint);
     }
 
-    // 紧贴蛋体外周的 76 BPM 节拍准星环
-    final double beatHaloR = unit * (0.86 + 0.04 * pulse);
-    canvas.drawCircle(
-      center,
-      beatHaloR,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.8
-        ..color = theme.colors.primary.withValues(
-          alpha: (0.28 + 0.42 * pulse + taps * 0.06).clamp(0.15, 0.90),
-        ),
-    );
-
-    // 玩家点击瞬态冲击扩散环
-    if (rippleEnergy > 0.01) {
-      final double shockR = unit * (0.68 + (1.0 - rippleEnergy) * 0.52);
-      canvas.drawCircle(
-        center,
-        shockR,
+    // 24 颗星盘拍点精密刻度线与四象限菱形星铆钉
+    const int ticks = 24;
+    for (int i = 0; i < ticks; i++) {
+      final double a = rotA * 0.6 + (i * math.pi * 2.0 / ticks);
+      final bool major = i % 6 == 0;
+      final double r0 = outerR - (major ? 4.5 : 2.2);
+      final double r1 = outerR + (major ? 4.5 : 2.2);
+      canvas.drawLine(
+        Offset(center.dx + math.cos(a) * r0, center.dy + math.sin(a) * r0),
+        Offset(center.dx + math.cos(a) * r1, center.dy + math.sin(a) * r1),
         Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3.4 * rippleEnergy
-          ..color = theme.colors.particleGold.withValues(
-            alpha: (0.82 * rippleEnergy).clamp(0.0, 1.0),
-          ),
+          ..strokeWidth = major ? 1.6 : 0.9
+          ..strokeCap = StrokeCap.round
+          ..color = (major ? theme.colors.primary : theme.colors.accent)
+              .withValues(alpha: major ? baseAlpha : baseAlpha * 0.52),
       );
-      canvas.drawCircle(
-        center,
-        shockR * 0.88,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.0 * rippleEnergy
-          ..color = theme.colors.particleCyan.withValues(
-            alpha: (0.65 * rippleEnergy).clamp(0.0, 1.0),
+      if (major) {
+        _paintDiamondSpark(
+          canvas,
+          Offset(
+            center.dx + math.cos(a) * (innerR - 1.0),
+            center.dy + math.sin(a) * (innerR - 1.0),
           ),
-      );
+          3.4 + taps * 0.4,
+          theme.colors.particleGold.withValues(alpha: baseAlpha),
+        );
+      }
     }
   }
 
-  /// 绘制半透明晶石音律蛋主体、内部折射晶面、渐亮幼灵剪影与随拍脉动裂纹。
-  void _paintTranslucentCrystalEgg({
-    required Canvas canvas,
-    required Offset center,
-    required double eggW,
-    required double eggH,
-    required Path eggPath,
-    required double phase,
-    required double pulse,
-  }) {
-    final bool isLight = theme.isLight;
-    final Offset lightOrigin = Offset(
-      center.dx - eggW * 0.34,
-      center.dy - eggH * 0.44,
-    );
-
-    // 蛋体多段体积透光基底渐变（琥珀高光 -> 晶蓝透射层 -> 深邃底座折射）
-    final Color crownTint = isLight
-        ? const Color(0xFFFFF7DC)
-        : const Color(0xFFFFE59E);
-    final Color upperCrystal = Color.lerp(
-      isLight ? const Color(0xFFF7D07A) : const Color(0xFF42598C),
-      theme.colors.particleGold,
-      0.32 + taps * 0.12,
-    )!;
-    final Color midCrystal = Color.lerp(
-      isLight ? const Color(0xFFD6EFE8) : const Color(0xFF1A2D4F),
-      theme.colors.particleCyan,
-      0.24 + taps * 0.08,
-    )!;
-    final Color deepCrystal = isLight
-        ? const Color(0xFFB9965B)
-        : const Color(0xFF10182E);
-
-    canvas.drawPath(
-      eggPath,
-      Paint()
-        ..shader = ui.Gradient.radial(
-          lightOrigin,
-          eggH * 1.65,
-          <Color>[
-            crownTint,
-            upperCrystal,
-            midCrystal,
-            deepCrystal,
-          ],
-          const <double>[0.0, 0.28, 0.66, 1.0],
-        ),
-    );
-
-    canvas.save();
-    canvas.clipPath(eggPath);
-
-    // 内部几何晶面折射光斑
-    _paintInternalCrystalFacets(canvas, center, eggW, eggH, pulse);
-
-    // 随点击次数（0..3）与 76 BPM 脉动逐级苏醒点亮的幼灵（Lyra）胚胎剪影与心光
-    _paintEmbryonicKinSilhouette(canvas, center, eggW, eggH, phase, pulse);
-
-    // 随 76 BPM 每拍脉动且随点击次数扩张分支的发光裂纹与能量脉络
-    _paintPulsingFractureVeins(canvas, center, eggW, eggH, pulse);
-
-    // 左上弧形玻璃高光反射与右下青色次表面边缘反光
-    final Path topLeftSpecular = Path()
-      ..moveTo(center.dx - eggW * 0.16, center.dy - eggH * 0.84)
-      ..cubicTo(
-        center.dx - eggW * 0.68,
-        center.dy - eggH * 0.52,
-        center.dx - eggW * 0.78,
-        center.dy - eggH * 0.04,
-        center.dx - eggW * 0.54,
-        center.dy + eggH * 0.24,
-      )
-      ..cubicTo(
-        center.dx - eggW * 0.58,
-        center.dy - eggH * 0.08,
-        center.dx - eggW * 0.44,
-        center.dy - eggH * 0.46,
-        center.dx - eggW * 0.05,
-        center.dy - eggH * 0.74,
-      )
-      ..close();
-    canvas.drawPath(
-      topLeftSpecular,
-      Paint()
-        ..shader = ui.Gradient.linear(
-          Offset(center.dx - eggW * 0.65, center.dy - eggH * 0.82),
-          Offset(center.dx - eggW * 0.40, center.dy + eggH * 0.26),
-          <Color>[
-            const Color(0xFFFFFFFF).withValues(alpha: isLight ? 0.72 : 0.60),
-            const Color(0xFFFFFFFF).withValues(alpha: 0.04),
-          ],
-        ),
-    );
-
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(center.dx + eggW * 0.46, center.dy + eggH * 0.44),
-        width: eggW * 0.85,
-        height: eggH * 0.75,
-      ),
-      Paint()
-        ..shader = ui.Gradient.radial(
-          Offset(center.dx + eggW * 0.48, center.dy + eggH * 0.48),
-          eggW * 0.52,
-          <Color>[
-            theme.colors.particleCyan.withValues(alpha: 0.34 + 0.12 * pulse),
-            theme.colors.particleCyan.withValues(alpha: 0.0),
-          ],
-        ),
-    );
-
-    canvas.restore();
-
-    // 双色体积晶石边缘描边（顶部流金 -> 侧缘松石青 -> 底部暖珀）
-    canvas.drawPath(
-      eggPath,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.6
-        ..shader = ui.Gradient.linear(
-          Offset(center.dx - eggW * 0.6, center.dy - eggH),
-          Offset(center.dx + eggW * 0.6, center.dy + eggH * 0.9),
-          <Color>[
-            const Color(0xFFFFF6D6),
-            theme.colors.primary,
-            theme.colors.accent,
-            theme.colors.primary,
-          ],
-          const <double>[0.0, 0.34, 0.72, 1.0],
-        ),
-    );
-  }
-
-  /// 绘制晶石蛋壳内部多边形棱镜折射切面。
-  void _paintInternalCrystalFacets(
+  /// 绘制与 `beatPhase` 同步向外扩散的金青双色节拍脉冲波环及底部台座水波共鸣椭圆。
+  void _paintBeatShockwaveRings(
     Canvas canvas,
-    Offset c,
-    double eggW,
-    double eggH,
-    double pulse,
-  ) {
-    final Path upperFacet = Path()
-      ..moveTo(c.dx, c.dy - eggH * 0.96)
-      ..lineTo(c.dx + eggW * 0.56, c.dy - eggH * 0.34)
-      ..lineTo(c.dx + eggW * 0.06, c.dy - eggH * 0.16)
-      ..lineTo(c.dx - eggW * 0.48, c.dy - eggH * 0.42)
-      ..close();
-    canvas.drawPath(
-      upperFacet,
-      Paint()
-        ..color = const Color(0xFFFFFFFF).withValues(
-          alpha: 0.10 + 0.05 * pulse,
-        ),
-    );
-
-    final Path rightPrism = Path()
-      ..moveTo(c.dx + eggW * 0.56, c.dy - eggH * 0.34)
-      ..lineTo(c.dx + eggW * 0.92, c.dy + eggH * 0.22)
-      ..lineTo(c.dx + eggW * 0.28, c.dy + eggH * 0.52)
-      ..lineTo(c.dx + eggW * 0.06, c.dy - eggH * 0.16)
-      ..close();
-    canvas.drawPath(
-      rightPrism,
-      Paint()
-        ..color = theme.colors.particleCyan.withValues(
-          alpha: 0.11 + taps * 0.03,
-        ),
-    );
-
-    final Path lowerFacet = Path()
-      ..moveTo(c.dx - eggW * 0.78, c.dy + eggH * 0.18)
-      ..lineTo(c.dx + eggW * 0.28, c.dy + eggH * 0.52)
-      ..lineTo(c.dx, c.dy + eggH * 0.90)
-      ..lineTo(c.dx - eggW * 0.52, c.dy + eggH * 0.68)
-      ..close();
-    canvas.drawPath(
-      lowerFacet,
-      Paint()
-        ..color = theme.colors.particleGold.withValues(
-          alpha: 0.12 + taps * 0.04,
-        ),
-    );
-  }
-
-  /// 绘制蛋体核心随每次点击逐级增亮舒展的日耀竖琴幼灵（Lyra）胚胎发光剪影。
-  void _paintEmbryonicKinSilhouette(
-    Canvas canvas,
-    Offset c,
-    double eggW,
-    double eggH,
+    Offset center,
+    double unit,
     double phase,
     double pulse,
   ) {
-    // 随点击次数 0..3 平滑递进的胚胎觉醒亮度（0 次亦清晰可见温暖睡姿，每点一次显著提亮）
-    final double awakenRatio =
-        (taps / OnboardingState.requiredAwakeningTaps).clamp(0.0, 1.0);
-    final double luminosity =
-        (0.42 + awakenRatio * 0.46 + 0.12 * pulse + 0.12 * rippleEnergy)
-            .clamp(0.35, 1.0);
-    final Offset spiritCenter = Offset(
-      c.dx,
-      c.dy + eggH * (0.08 - 0.03 * math.sin(phase * math.pi * 2.0)),
-    );
-    final double s = math.min(eggW, eggH) * (0.64 + awakenRatio * 0.10);
+    final int ringCount = 2 + (taps >= 2 ? 1 : 0);
+    for (int w = 0; w < ringCount; w++) {
+      final double waveProgress = (phase + w / ringCount) % 1.0;
+      final double fade = (1.0 - waveProgress).clamp(0.0, 1.0);
+      final double r = unit * (0.62 + waveProgress * (0.44 + taps * 0.05));
+      final Color waveColor =
+          w.isEven ? theme.colors.particleGold : theme.colors.particleCyan;
 
-    // 胚胎核心温暖心光球体
-    canvas.drawCircle(
-      spiritCenter,
-      s * (1.05 + 0.10 * pulse),
-      Paint()
-        ..shader = ui.Gradient.radial(
-          spiritCenter,
-          s * 1.12,
-          <Color>[
-            const Color(0xFFFFF8DC).withValues(alpha: 0.78 * luminosity),
-            theme.colors.particleGold.withValues(alpha: 0.52 * luminosity),
-            theme.colors.particleCyan.withValues(alpha: 0.22 * luminosity),
-            theme.colors.particleCyan.withValues(alpha: 0.0),
-          ],
-          const <double>[0.0, 0.38, 0.72, 1.0],
-        ),
-    );
-
-    // 双侧环抱/渐次舒展的竖琴羽翼胚胎光影
-    final double wingSpread = 0.58 + awakenRatio * 0.34 + pulse * 0.06;
-    for (final double dir in const <double>[-1.0, 1.0]) {
-      canvas.save();
-      canvas.translate(spiritCenter.dx, spiritCenter.dy);
-      canvas.scale(dir, 1.0);
-      final Path wing = Path()
-        ..moveTo(s * 0.16, s * 0.05)
-        ..cubicTo(
-          s * (0.58 * wingSpread),
-          -s * (0.56 + awakenRatio * 0.22),
-          s * (0.98 * wingSpread),
-          -s * 0.08,
-          s * (0.66 * wingSpread),
-          s * 0.38,
-        )
-        ..quadraticBezierTo(
-          s * 0.36,
-          s * 0.34,
-          s * 0.14,
-          s * 0.22,
-        )
-        ..close();
-
-      canvas.drawPath(
-        wing,
+      canvas.drawCircle(
+        center,
+        r,
         Paint()
-          ..shader = ui.Gradient.linear(
-            Offset(s * 0.12, -s * 0.45),
-            Offset(s * 0.85, s * 0.36),
-            <Color>[
-              const Color(0xFFFFF3C4).withValues(alpha: 0.64 * luminosity),
-              theme.colors.particleCyan.withValues(alpha: 0.48 * luminosity),
-            ],
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.3 + 1.4 * fade + taps * 0.22
+          ..color = waveColor.withValues(
+            alpha: (fade * (0.34 + taps * 0.09 + 0.18 * pulse))
+                .clamp(0.0, 0.85),
           ),
       );
-
-      // 羽翼内部三根发光竖琴音弦
-      final Paint harpStringPaint = Paint()
-        ..strokeWidth = 1.2
-        ..strokeCap = StrokeCap.round
-        ..color = const Color(0xFFFFFBEB).withValues(alpha: 0.62 * luminosity);
-      for (int st = 1; st <= 3; st++) {
-        final double sx = s * (0.24 + st * 0.13) * wingSpread;
-        canvas.drawLine(
-          Offset(sx, -s * 0.20),
-          Offset(sx * 0.88, s * 0.22),
-          harpStringPaint,
-        );
-      }
-      canvas.restore();
     }
 
-    // 幼灵圆润蜷伏躯干与头冠羽翎剪影
-    final Path embryoBody = Path()
-      ..moveTo(spiritCenter.dx, spiritCenter.dy - s * 0.56)
-      ..cubicTo(
-        spiritCenter.dx + s * 0.46,
-        spiritCenter.dy - s * 0.46,
-        spiritCenter.dx + s * 0.50,
-        spiritCenter.dy + s * 0.26,
-        spiritCenter.dx + s * 0.28,
-        spiritCenter.dy + s * 0.48,
-      )
-      ..quadraticBezierTo(
-        spiritCenter.dx,
-        spiritCenter.dy + s * 0.60,
-        spiritCenter.dx - s * 0.28,
-        spiritCenter.dy + s * 0.48,
-      )
-      ..cubicTo(
-        spiritCenter.dx - s * 0.50,
-        spiritCenter.dy + s * 0.26,
-        spiritCenter.dx - s * 0.46,
-        spiritCenter.dy - s * 0.46,
-        spiritCenter.dx,
-        spiritCenter.dy - s * 0.56,
-      )
-      ..close();
-
-    canvas.drawPath(
-      embryoBody,
+    // 底部晶石台座水平声波椭圆光环（贴合原画祭坛透视平面）
+    final Offset plinthAnchor = Offset(center.dx, center.dy + unit * 0.74);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: plinthAnchor,
+        width: unit * (1.28 + 0.20 * phase),
+        height: unit * (0.24 + 0.05 * phase),
+      ),
       Paint()
-        ..shader = ui.Gradient.radial(
-          Offset(spiritCenter.dx - s * 0.12, spiritCenter.dy - s * 0.22),
-          s * 0.92,
-          <Color>[
-            const Color(0xFFFFFFFF).withValues(alpha: 0.86 * luminosity),
-            const Color(0xFFFFDF85).withValues(alpha: 0.72 * luminosity),
-            theme.colors.particleGold.withValues(alpha: 0.45 * luminosity),
-          ],
-          const <double>[0.0, 0.54, 1.0],
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..color = theme.colors.primary.withValues(
+          alpha: ((1.0 - phase) * (0.44 + taps * 0.10)).clamp(0.0, 0.82),
         ),
-    );
-
-    // 头顶音叉翎羽冠芽
-    final Path crestPlume = Path()
-      ..moveTo(spiritCenter.dx, spiritCenter.dy - s * 0.54)
-      ..quadraticBezierTo(
-        spiritCenter.dx + s * 0.16,
-        spiritCenter.dy - s * 0.84,
-        spiritCenter.dx + s * 0.03,
-        spiritCenter.dy - s * 0.94,
-      )
-      ..quadraticBezierTo(
-        spiritCenter.dx - s * 0.15,
-        spiritCenter.dy - s * 0.78,
-        spiritCenter.dx,
-        spiritCenter.dy - s * 0.54,
-      )
-      ..close();
-    canvas.drawPath(
-      crestPlume,
-      Paint()
-        ..color = const Color(0xFFFFF6D2).withValues(alpha: 0.80 * luminosity),
-    );
-
-    // 安详呼吸弯月眼弧（随点击渐现微光）
-    final Paint eyePaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFF5C3506).withValues(alpha: 0.58 * luminosity);
-    for (final double dir in const <double>[-1.0, 1.0]) {
-      final Rect eyeRect = Rect.fromCenter(
-        center: Offset(
-          spiritCenter.dx + dir * s * 0.15,
-          spiritCenter.dy - s * 0.10,
-        ),
-        width: s * 0.14,
-        height: s * 0.08,
-      );
-      canvas.drawArc(eyeRect, 0.1 * math.pi, 0.8 * math.pi, false, eyePaint);
-    }
-
-    // 胸口随 76 BPM 跳动的谐音星钻核心
-    final Offset heartCore = Offset(
-      spiritCenter.dx,
-      spiritCenter.dy + s * 0.16,
-    );
-    final double coreR = s * (0.14 + 0.04 * pulse + awakenRatio * 0.04);
-    final Path heartDiamond = Path()
-      ..moveTo(heartCore.dx, heartCore.dy - coreR)
-      ..lineTo(heartCore.dx + coreR * 0.68, heartCore.dy)
-      ..lineTo(heartCore.dx, heartCore.dy + coreR)
-      ..lineTo(heartCore.dx - coreR * 0.68, heartCore.dy)
-      ..close();
-    canvas.drawPath(
-      heartDiamond,
-      Paint()
-        ..color = theme.colors.particleCyan.withValues(
-          alpha: (0.72 + 0.25 * pulse).clamp(0.0, 1.0),
-        ),
-    );
-    canvas.drawCircle(
-      heartCore,
-      coreR * 0.42,
-      Paint()..color = const Color(0xFFFFFFFF),
     );
   }
 
-  /// 绘制随 76 BPM 节拍呼吸闪烁、并随点击次数逐层裂变点亮的晶石能量脉络。
-  void _paintPulsingFractureVeins(
+  /// 绘制随 `taps` 从 `0 -> 1 -> 2 -> 3` 逐级升华的蛋顶鎏金冠冕光弧与星辉宝石。
+  void _paintProgressiveCrownAura(
     Canvas canvas,
-    Offset c,
-    double eggW,
-    double eggH,
+    Offset center,
+    double unit,
+    double phase,
     double pulse,
   ) {
-    final double baseGlowAlpha =
-        (0.30 + 0.42 * pulse + taps * 0.12 + 0.20 * rippleEnergy)
-            .clamp(0.22, 1.0);
+    final double crownRadius = unit * (0.78 + 0.025 * pulse);
+    final double crownAlpha =
+        (0.24 + taps * 0.22 + 0.14 * pulse).clamp(0.20, 0.96);
 
-    // 基础晶脉（0 次点击即随 76 BPM 柔和搏动，呈现活体音律能量）
-    final List<Offset> primaryVein = <Offset>[
-      Offset(c.dx - eggW * 0.06, c.dy - eggH * 0.72),
-      Offset(c.dx + eggW * 0.12, c.dy - eggH * 0.36),
-      Offset(c.dx - eggW * 0.08, c.dy - eggH * 0.04),
-      Offset(c.dx + eggW * 0.10, c.dy + eggH * 0.32),
-      Offset(c.dx - eggW * 0.04, c.dy + eggH * 0.66),
-    ];
-    _drawLuminousVeinPolyline(
-      canvas: canvas,
-      points: primaryVein,
-      glowColor: theme.colors.particleGold.withValues(alpha: baseGlowAlpha),
-      coreColor: const Color(0xFFFFFAEA).withValues(
-        alpha: (0.48 + 0.38 * pulse + taps * 0.08).clamp(0.35, 1.0),
-      ),
-      strokeWidth: 1.8 + taps * 0.35,
-    );
-
-    // 侧翼共鸣细脉（0 次起微亮，点击后显著增强）
-    final List<Offset> harmonicSideVein = <Offset>[
-      Offset(c.dx + eggW * 0.12, c.dy - eggH * 0.36),
-      Offset(c.dx + eggW * 0.38, c.dy - eggH * 0.16),
-      Offset(c.dx + eggW * 0.46, c.dy + eggH * 0.12),
-    ];
-    _drawLuminousVeinPolyline(
-      canvas: canvas,
-      points: harmonicSideVein,
-      glowColor: theme.colors.particleCyan.withValues(
-        alpha: (baseGlowAlpha * (taps >= 1 ? 0.95 : 0.62)).clamp(0.18, 1.0),
-      ),
-      coreColor: const Color(0xFFE6FFFA).withValues(
-        alpha: taps >= 1 ? 0.88 : (0.36 + 0.30 * pulse),
-      ),
-      strokeWidth: taps >= 1 ? 2.1 : 1.3,
-    );
-
-    // 第 1 次点击后点亮的左翼破壳裂纹分支
     if (taps >= 1) {
-      _drawLuminousVeinPolyline(
-        canvas: canvas,
-        points: <Offset>[
-          Offset(c.dx - eggW * 0.08, c.dy - eggH * 0.04),
-          Offset(c.dx - eggW * 0.42, c.dy + eggH * 0.14),
-          Offset(c.dx - eggW * 0.56, c.dy + eggH * 0.40),
-        ],
-        glowColor: theme.colors.particleGold.withValues(alpha: 0.88),
-        coreColor: const Color(0xFFFFFFFF),
-        strokeWidth: 2.3,
-      );
-    }
-
-    // 第 2 次点击后点亮的顶冠与右下晶裂星芒脉络
-    if (taps >= 2) {
-      _drawLuminousVeinPolyline(
-        canvas: canvas,
-        points: <Offset>[
-          Offset(c.dx - eggW * 0.06, c.dy - eggH * 0.72),
-          Offset(c.dx - eggW * 0.36, c.dy - eggH * 0.46),
-          Offset(c.dx - eggW * 0.54, c.dy - eggH * 0.18),
-        ],
-        glowColor: theme.colors.particleCyan.withValues(alpha: 0.92),
-        coreColor: const Color(0xFFFFFFFF),
-        strokeWidth: 2.4,
-      );
-      _drawLuminousVeinPolyline(
-        canvas: canvas,
-        points: <Offset>[
-          Offset(c.dx + eggW * 0.10, c.dy + eggH * 0.32),
-          Offset(c.dx + eggW * 0.48, c.dy + eggH * 0.48),
-        ],
-        glowColor: theme.colors.particleGold.withValues(alpha: 0.92),
-        coreColor: const Color(0xFFFFFFFF),
-        strokeWidth: 2.3,
-      );
-    }
-
-    // 第 3 次点击满共鸣破壳迸发光耀支脉
-    if (taps >= 3) {
-      _drawLuminousVeinPolyline(
-        canvas: canvas,
-        points: <Offset>[
-          Offset(c.dx + eggW * 0.38, c.dy - eggH * 0.16),
-          Offset(c.dx + eggW * 0.72, c.dy - eggH * 0.02),
-        ],
-        glowColor: theme.colors.particleEmber.withValues(alpha: 0.95),
-        coreColor: const Color(0xFFFFFFFF),
-        strokeWidth: 2.6,
-      );
-    }
-  }
-
-  /// 以双通道（柔光外晕 + 高亮晶芯 + 节点星火）绘制单条发光裂纹折线。
-  void _drawLuminousVeinPolyline({
-    required Canvas canvas,
-    required List<Offset> points,
-    required Color glowColor,
-    required Color coreColor,
-    required double strokeWidth,
-  }) {
-    if (points.length < 2) {
-      return;
-    }
-    final Path path = Path()..moveTo(points.first.dx, points.first.dy);
-    for (int i = 1; i < points.length; i++) {
-      path.lineTo(points[i].dx, points[i].dy);
-    }
-
-    canvas.drawPath(
-      path,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth * 2.8
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..color = glowColor.withValues(alpha: glowColor.a * 0.42)
-        ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 4.5),
-    );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..color = coreColor,
-    );
-
-    // 脉络折点晶芒光珠
-    for (int i = 1; i < points.length - 1; i++) {
-      canvas.drawCircle(
-        points[i],
-        strokeWidth * 0.85,
-        Paint()..color = coreColor,
-      );
-    }
-  }
-
-  /// 分前后半球绘制环绕晶石蛋公转的立体音符与星尘光粒。
-  void _paintOrbitingMusicalMotes({
-    required Canvas canvas,
-    required Offset center,
-    required double unit,
-    required double phase,
-    required double pulse,
-    required bool frontHemisphere,
-  }) {
-    const int moteCount = 10;
-    final double orbitRx = unit * (0.94 + taps * 0.04);
-    final double orbitRy = unit * 0.34;
-    const double tiltRad = -0.24;
-    final double cosTilt = math.cos(tiltRad);
-    final double sinTilt = math.sin(tiltRad);
-
-    // 当处于前景层且为正面轨道时轻绘一条半透明星轨弧线增强空间纵深
-    if (frontHemisphere) {
-      canvas.save();
-      canvas.translate(center.dx, center.dy + unit * 0.04);
-      canvas.rotate(tiltRad);
       canvas.drawArc(
-        Rect.fromCenter(
-          center: Offset.zero,
-          width: orbitRx * 2.0,
-          height: orbitRy * 2.0,
-        ),
-        0.08 * math.pi,
-        0.84 * math.pi,
+        Rect.fromCircle(center: center, radius: crownRadius),
+        -math.pi * 0.76,
+        math.pi * 0.52,
         false,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2
-          ..color = theme.colors.accent.withValues(
-            alpha: (0.24 + 0.22 * pulse + taps * 0.05).clamp(0.12, 0.62),
+          ..strokeWidth = 2.0 + taps * 0.3
+          ..strokeCap = StrokeCap.round
+          ..color = theme.colors.particleGold.withValues(alpha: crownAlpha),
+      );
+    }
+
+    if (taps >= 2) {
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: crownRadius * 1.12),
+        -math.pi * 0.84,
+        math.pi * 0.68,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6
+          ..strokeCap = StrokeCap.round
+          ..color = theme.colors.particleCyan.withValues(
+            alpha: crownAlpha * 0.88,
           ),
       );
-      canvas.restore();
     }
+
+    // 蛋顶皇冠星钻：0 次微光单星预告，1..3 次逐颗点亮三联皇家星冠
+    final int activeJewels = taps.clamp(0, 3);
+    final Offset apex = Offset(center.dx, center.dy - crownRadius * 1.02);
+    for (int j = 0; j < 3; j++) {
+      final int offsetIndex = j == 0 ? 0 : (j == 1 ? -1 : 1);
+      final bool lit = j < activeJewels;
+      final Offset jewelPos = Offset(
+        apex.dx + offsetIndex * unit * 0.22,
+        apex.dy + (offsetIndex == 0 ? -unit * 0.04 : unit * 0.05) +
+            math.sin(phase * math.pi * 2.0 + j) * 1.8,
+      );
+      final double jewelR =
+          (offsetIndex == 0 ? 6.2 : 4.6) * (lit ? (1.0 + 0.20 * pulse) : 0.68);
+      final Color jewelColor = lit
+          ? (offsetIndex == 0
+              ? theme.colors.particleGold
+              : theme.colors.particleCyan)
+          : theme.colors.primary.withValues(alpha: 0.30);
+
+      if (lit) {
+        canvas.drawCircle(
+          jewelPos,
+          jewelR * 1.8,
+          Paint()..color = jewelColor.withValues(alpha: 0.26),
+        );
+      }
+      _paintDiamondSpark(canvas, jewelPos, jewelR, jewelColor);
+    }
+  }
+
+  /// 绘制环绕手绘音律蛋外围立体倾斜轨道旋转的八分音符与星火微粒（数量与辉度随 `taps` 递增）。
+  void _paintOrbitingHarmonicSparks(
+    Canvas canvas,
+    Offset center,
+    double unit,
+    double phase,
+    double pulse,
+  ) {
+    final int moteCount = 8 + taps * 3;
+    final double orbitRx = unit * (0.86 + taps * 0.045);
+    final double orbitRy = unit * 0.30;
+    const double tiltRad = -0.22;
+    final double cosTilt = math.cos(tiltRad);
+    final double sinTilt = math.sin(tiltRad);
+
+    // 前景半透明星轨细弧
+    canvas.save();
+    canvas.translate(center.dx, center.dy + unit * 0.06);
+    canvas.rotate(tiltRad);
+    canvas.drawArc(
+      Rect.fromCenter(
+        center: Offset.zero,
+        width: orbitRx * 2.0,
+        height: orbitRy * 2.0,
+      ),
+      0.06 * math.pi,
+      0.88 * math.pi,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2 + taps * 0.15
+        ..color = theme.colors.accent.withValues(
+          alpha: (0.28 + 0.22 * pulse + taps * 0.08).clamp(0.18, 0.72),
+        ),
+    );
+    canvas.restore();
 
     for (int i = 0; i < moteCount; i++) {
       final double angle =
-          phase * (math.pi * 2.0 / moteCount) * 2.0 +
+          phase * (math.pi * 2.0 / 8.0) * 2.0 +
           (i * math.pi * 2.0 / moteCount);
       final double sinA = math.sin(angle);
-      final bool isFront = sinA >= 0.0;
-      if (isFront != frontHemisphere) {
+      final double cosA = math.cos(angle);
+      // 仅当粒子处于蛋体背面的中心窄区时柔化透明度，保持原画蛋面干净通透
+      final bool behindEggCore = sinA < -0.15 && cosA.abs() < 0.56;
+      if (behindEggCore) {
         continue;
       }
 
-      final double localX = math.cos(angle) * orbitRx;
+      final double localX = cosA * orbitRx;
       final double localY = sinA * orbitRy;
-      final double verticalBob =
-          math.sin(phase * math.pi * 2.0 + i * 0.9) * unit * 0.045;
+      final double bob =
+          math.sin(phase * math.pi * 2.0 + i * 0.95) * unit * 0.04;
       final Offset pos = Offset(
         center.dx + localX * cosTilt - localY * sinTilt,
         center.dy +
-            unit * 0.04 +
+            unit * 0.06 +
             localX * sinTilt +
             localY * cosTilt +
-            verticalBob -
-            (i % 3 == 0 ? unit * 0.16 : 0.0),
+            bob,
       );
 
-      final double depthScale = isFront
-          ? (0.88 + 0.26 * sinA)
-          : (0.58 + 0.22 * (1.0 + sinA));
+      final double depthScale =
+          sinA >= 0.0 ? (0.90 + 0.26 * sinA) : (0.66 + 0.20 * (1.0 + sinA));
       final Color moteColor = switch (i % 3) {
         0 => theme.colors.particleGold,
         1 => theme.colors.particleCyan,
         _ => theme.colors.particleEmber,
       };
       final double alpha =
-          ((isFront ? 0.78 : 0.42) + 0.16 * pulse + taps * 0.04)
-              .clamp(0.25, 1.0);
+          ((sinA >= 0.0 ? 0.84 : 0.50) + 0.14 * pulse + taps * 0.05)
+              .clamp(0.28, 1.0);
 
-      // 柔和粒子外发光
       canvas.drawCircle(
         pos,
-        unit * 0.055 * depthScale * (1.0 + 0.25 * pulse),
+        unit * 0.052 * depthScale * (1.0 + 0.22 * pulse),
         Paint()..color = moteColor.withValues(alpha: alpha * 0.28),
       );
 
       if (i % 3 == 0) {
-        // 漂浮微缩八分音符光粒
         _drawMiniEighthNote(
           canvas: canvas,
           origin: pos,
-          scale: unit * 0.055 * depthScale,
+          scale: unit * 0.054 * depthScale,
           color: moteColor.withValues(alpha: alpha),
         );
       } else {
-        // 闪烁菱形音尘核心
-        final double r = unit * 0.028 * depthScale * (1.0 + 0.20 * pulse);
-        final Path spark = Path()
-          ..moveTo(pos.dx, pos.dy - r * 1.4)
-          ..lineTo(pos.dx + r, pos.dy)
-          ..lineTo(pos.dx, pos.dy + r * 1.4)
-          ..lineTo(pos.dx - r, pos.dy)
-          ..close();
-        canvas.drawPath(
-          spark,
-          Paint()..color = moteColor.withValues(alpha: alpha),
+        _paintDiamondSpark(
+          canvas,
+          pos,
+          unit * 0.036 * depthScale * (1.0 + 0.20 * pulse),
+          moteColor.withValues(alpha: alpha),
         );
       }
     }
+  }
+
+  /// 在玩家敲击音律蛋瞬间（`rippleEnergy > 0`）迸发黄金星暴光矛、双色激波环与发光破壳裂变射线。
+  void _paintTapStarburstAndFractureRays(
+    Canvas canvas,
+    Offset center,
+    double unit,
+  ) {
+    final double e = rippleEnergy.clamp(0.0, 1.0);
+    final double expand = 1.0 - e;
+    final double shockR = unit * (0.58 + expand * 0.56);
+
+    // 双层高能扩散冲击环
+    canvas.drawCircle(
+      center,
+      shockR,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.6 * e
+        ..color = theme.colors.particleGold.withValues(
+          alpha: (0.90 * e).clamp(0.0, 1.0),
+        ),
+    );
+    canvas.drawCircle(
+      center,
+      shockR * 0.86,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2 * e
+        ..color = theme.colors.particleCyan.withValues(
+          alpha: (0.76 * e).clamp(0.0, 1.0),
+        ),
+    );
+
+    // 12 道沿蛋壳外缘向外迸射的黄金星暴光矛与折线晶裂电弧
+    const int burstRays = 12;
+    for (int i = 0; i < burstRays; i++) {
+      final double a = (i * math.pi * 2.0 / burstRays) + expand * 0.16;
+      final bool isMajor = i.isEven;
+      final double innerR = unit * (0.44 + expand * 0.10);
+      final double outerR =
+          unit * ((isMajor ? 0.98 : 0.82) + expand * 0.30 + taps * 0.04);
+
+      final Offset p0 = Offset(
+        center.dx + math.cos(a) * innerR,
+        center.dy + math.sin(a) * innerR,
+      );
+      final Offset pMid = Offset(
+        center.dx + math.cos(a + (isMajor ? 0.06 : -0.05)) *
+            ((innerR + outerR) * 0.52),
+        center.dy + math.sin(a + (isMajor ? 0.06 : -0.05)) *
+            ((innerR + outerR) * 0.52),
+      );
+      final Offset p1 = Offset(
+        center.dx + math.cos(a) * outerR,
+        center.dy + math.sin(a) * outerR,
+      );
+
+      final Path fractureRay = Path()
+        ..moveTo(p0.dx, p0.dy)
+        ..lineTo(pMid.dx, pMid.dy)
+        ..lineTo(p1.dx, p1.dy);
+
+      final Color rayColor = isMajor
+          ? theme.colors.particleGold
+          : theme.colors.particleCyan;
+
+      canvas.drawPath(
+        fractureRay,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = (isMajor ? 2.6 : 1.7) * e
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..color = rayColor.withValues(alpha: (0.88 * e).clamp(0.0, 1.0)),
+      );
+    }
+  }
+
+  /// 绘制四角收腰星钻火花。
+  void _paintDiamondSpark(
+    Canvas canvas,
+    Offset center,
+    double radius,
+    Color color,
+  ) {
+    final double waist = radius * 0.36;
+    final Path spark = Path()
+      ..moveTo(center.dx, center.dy - radius)
+      ..lineTo(center.dx + waist, center.dy - waist)
+      ..lineTo(center.dx + radius, center.dy)
+      ..lineTo(center.dx + waist, center.dy + waist)
+      ..lineTo(center.dx, center.dy + radius)
+      ..lineTo(center.dx - waist, center.dy + waist)
+      ..lineTo(center.dx - radius, center.dy)
+      ..lineTo(center.dx - waist, center.dy - waist)
+      ..close();
+    canvas.drawPath(spark, Paint()..color = color);
   }
 
   /// 绘制一颗精致的微缩发光八分音符粒子。
@@ -2100,7 +1726,10 @@ class _AwakeningEggPainter extends CustomPainter {
     required double scale,
     required Color color,
   }) {
-    final Offset head = Offset(origin.dx - scale * 0.25, origin.dy + scale * 0.35);
+    final Offset head = Offset(
+      origin.dx - scale * 0.25,
+      origin.dy + scale * 0.35,
+    );
     canvas.drawOval(
       Rect.fromCenter(center: head, width: scale * 0.95, height: scale * 0.72),
       Paint()..color = color,

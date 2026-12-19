@@ -14,6 +14,7 @@ from typing import Iterable
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MASTER_ART_PATH = os.path.join(ROOT, "assets", "images", "app_icon_master.png")
 IOS_DIR = os.path.join(
     ROOT, "ios", "Runner", "Assets.xcassets", "AppIcon.appiconset"
 )
@@ -428,7 +429,13 @@ def _export_targets(master: Image.Image, out_specs: Iterable[tuple[str, int]], b
 
 
 def main() -> None:
-    master = render_master_icon(2048)
+    if os.path.isfile(MASTER_ART_PATH):
+        master = Image.open(MASTER_ART_PATH).convert("RGB")
+        if master.size != (1024, 1024):
+            master = master.resize((1024, 1024), Image.Resampling.LANCZOS)
+        print(f"Using studio master app icon -> {MASTER_ART_PATH}")
+    else:
+        master = render_master_icon(2048)
     _export_targets(master, IOS_SPECS, IOS_DIR)
     _export_targets(master, ANDROID_SPECS, ANDROID_RES)
     print(

@@ -117,10 +117,26 @@ class _CombatScreenState extends State<CombatScreen>
   /// 单调递增异步资产加载代数令牌（彻底消除快速切换 `midiAssetPath` 引起的竞态覆盖）。
   int _assetLoadGeneration = 0;
 
+  /// 单调递增异步 `ui.Image` 解码代数令牌（防止快速切换关卡或物种时旧回调覆盖新状态）。
+  int _uiImageLoadGeneration = 0;
+
+  /// 已解码的 360° 战斗星盘手绘石质底图实例。
+  ui.Image? _stageImage;
+
+  /// 已解码的当前出战灵宠手绘精灵位图实例。
+  ui.Image? _companionImage;
+
+  /// 已解码的发条巨钟首领俯视手绘精灵位图实例。
+  ui.Image? _bossImage;
+
+  /// 最近一次同步灵宠位图对应的物种枚举，用于检测物种切换并按需重绑。
+  KinSpecies? _loadedCompanionSpecies;
+
   @override
   void initState() {
     super.initState();
     _ticker = createTicker(_onTick);
+    _syncUiImages();
     if (widget.loadShaderAsset) {
       unawaited(_loadArenaShader());
     }
@@ -160,6 +176,11 @@ class _CombatScreenState extends State<CombatScreen>
                 widget.midiAssetPath != oldWidget.midiAssetPath))) {
       _initializeController();
     }
+    if (widget.config.companion.species != oldWidget.config.companion.species ||
+        widget.initialPreviewState != oldWidget.initialPreviewState ||
+        widget.controller != oldWidget.controller) {
+      _syncUiImages();
+    }
     if (widget.controlScheme != null &&
         widget.controlScheme != oldWidget.controlScheme) {
       _controller?.setControlScheme(widget.controlScheme!);
@@ -176,10 +197,82 @@ class _CombatScreenState extends State<CombatScreen>
   @override
   void dispose() {
     _assetLoadGeneration += 1;
+    _uiImageLoadGeneration += 1;
     _ticker?.dispose();
     _releaseCurrentController();
     _arenaShader?.dispose();
     super.dispose();
+  }
+
+  /// 解析当前战斗舞台实际生效的出战灵宠物种。
+  KinSpecies _resolveActiveCompanionSpecies() {
+    return widget.initialPreviewState?.stageConfig.companion.species ??
+        _controller?.snapshot.stageConfig.companion.species ??
+        widget.config.companion.species;
+  }
+
+  /// 同步读取内存图像缓存并在非测试绑定环境下按需触发异步位图解码。
+  void _syncUiImages() {
+    final KinSpecies companionSpecies = _resolveActiveCompanionSpecies();
+    const String stagePath = KinAssetCatalog.combatArenaStage;
+    final String companionPath = KinAssetCatalog.kinSpriteFor(
+      KinVisualSpecies.fromIndex(companionSpecies.index),
+    );
+    const String bossPath = KinAssetCatalog.bossClockworkBell;
+
+    _loadedCompanionSpecies = companionSpecies;
+    _stageImage = KinUiImageCache.getCached(stagePath);
+    _companionImage = KinUiImageCache.getCached(companionPath);
+    _bossImage = KinUiImageCache.getCached(bossPath);
+
+    if (WidgetsBinding.instance.runtimeType.toString().contains('Test')) {
+      return;
+    }
+    if (_stageImage != null && _companionImage != null && _bossImage != null) {
+      return;
+    }
+
+    _uiImageLoadGeneration += 1;
+    final int loadGen = _uiImageLoadGeneration;
+    unawaited(
+      _loadMissingUiImages(
+        loadGen: loadGen,
+        stagePath: stagePath,
+        companionPath: companionPath,
+        bossPath: bossPath,
+      ),
+    );
+  }
+
+  /// 异步并行加载缺失的舞台、灵宠与首领手绘位图并在完成后刷新画布。
+  Future<void> _loadMissingUiImages({
+    required int loadGen,
+    required String stagePath,
+    required String companionPath,
+    required String bossPath,
+  }) async {
+    final List<ui.Image?> decoded = await Future.wait<ui.Image?>(
+      <Future<ui.Image?>>[
+        KinUiImageCache.load(stagePath),
+        KinUiImageCache.load(companionPath),
+        KinUiImageCache.load(bossPath),
+      ],
+    );
+    if (!mounted || loadGen != _uiImageLoadGeneration) {
+      return;
+    }
+    final ui.Image? nextStage = decoded[0] ?? _stageImage;
+    final ui.Image? nextCompanion = decoded[1] ?? _companionImage;
+    final ui.Image? nextBoss = decoded[2] ?? _bossImage;
+    if (!identical(nextStage, _stageImage) ||
+        !identical(nextCompanion, _companionImage) ||
+        !identical(nextBoss, _bossImage)) {
+      setState(() {
+        _stageImage = nextStage;
+        _companionImage = nextCompanion;
+        _bossImage = nextBoss;
+      });
+    }
   }
 
   /// 初始化或绑定战斗引擎控制器，并在未注入 `MidiSongData` 时异步读取资产曲目。
@@ -325,6 +418,10 @@ class _CombatScreenState extends State<CombatScreen>
     _ownsController = owns;
     _notifiedOutcome = false;
     next.addListener(_handleControllerChanged);
+    if (next.snapshot.stageConfig.companion.species !=
+        _loadedCompanionSpecies) {
+      _syncUiImages();
+    }
     _syncTickerState(next.snapshot);
   }
 
@@ -603,6 +700,9 @@ class _CombatScreenState extends State<CombatScreen>
                                       snapshot: snapshot,
                                       theme: theme,
                                       arenaShader: _arenaShader,
+                                      stageImage: _stageImage,
+                                      companionImage: _companionImage,
+                                      bossImage: _bossImage,
                                     ),
                                   ),
                                 ),
